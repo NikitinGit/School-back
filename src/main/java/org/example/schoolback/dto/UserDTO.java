@@ -1,12 +1,15 @@
 package org.example.schoolback.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.groups.Default;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -19,6 +22,8 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class UserDTO {
 
+    public interface Update {}
+
     @NotBlank(message = "Логин не может быть пустым")
     @Pattern(regexp = "^[a-zA-Z0-9]+$",
             message = "Логин может состоять только из латинских букв и цифр")
@@ -26,8 +31,9 @@ public class UserDTO {
     private String login;
 
     @NotBlank(message = "Пароль не может быть пустым")
-    @Size(min = 8, message = "Пароль должен быть не короче восьми символов")
+    @Size(min = 8, groups = {Default.class, Update.class}, message = "Пароль должен быть не короче восьми символов")
     @JsonProperty(value = "password", access = JsonProperty.Access.WRITE_ONLY)
+    @JsonSetter(nulls = Nulls.FAIL)
     private String password;
 
     @NotNull(message = "Роль обязательна")
