@@ -87,4 +87,7 @@
         <comment>Тестовые пользователи STUDENT и TEACHER</comment>
         <sqlFile path="db/changelog/sql/insert_test_student_and_teacher.sql"/>
     </changeSet>
+    <changeSet id="20" author="Codex">
+        <sqlFile path="db/changelog/sql/create_ranks_and_coin_exp_remainder.sql"/>
+    </changeSet>
 </databaseChangeLog>
