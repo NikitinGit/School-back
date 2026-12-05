@@ -1,20 +1,14 @@
 package org.example.schoolback.service;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
-import org.example.schoolback.dto.request.MakeOrderRequest;
 import org.example.schoolback.entity.*;
 import org.example.schoolback.repository.OrderRepository;
-import org.example.schoolback.repository.PresentRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.Objects;
 import java.util.Optional;
 
 @Service
@@ -45,49 +39,36 @@ public class OrderService {
     }
 
     public Order makeOrder(Long customerId, Long presentId) {
-        final Optional<User> customer = userService.getUserById(customerId);
-        if (customer.isEmpty()) {
-            throw new IllegalArgumentException(String.format("User with id %s not found", customerId));
-        }
-
         final Present present = presentService.getPresentById(presentId);
-
-        if (customer.get().getCoins() - present.getPriceCoins() < 0) {
-            throw new RuntimeException("User does not have enough coins to buy present");
-        }
+        final User customer = userService.changeCoinsForOrder(customerId, -present.getPriceCoins());
         if (present.getStock() <= 0) {
             throw new RuntimeException("It is impossible to place an order, as there are no presents left.");
         }
 
         final Order order = new Order();
-        order.setCustomer(customer.get());
+        order.setCustomer(customer);
         order.setPresent(present);
         order.setStatus(OrderStatus.ORDERED);
         order.setOrderDate(LocalDateTime.now());
         validateCreate(order);
 
-        userService.setCoinsForUser(customer.get().getId(), customer.get().getCoins() - present.getPriceCoins());
         presentService.setStock(present.getId(), present.getStock() - 1);
         return orderRepository.save(order);
     }
 
     public Order setStatusForOrder(Long orderId, OrderStatus status) {
-        Optional<Order> order = orderRepository.findById(orderId);
-        if (order.isEmpty()) {
-            throw new IllegalArgumentException(String.format("Order with id %s not found", orderId));
-        }
-        if (order.get().getStatus().getPriority() + 1 != status.getPriority()) {
+        int updated = orderRepository.updateStatus(orderId, status, status.allowedPreviousStatuses());
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new IllegalArgumentException(String.format("Order with id %s not found", orderId)));
+        if (updated == 0) {
             throw new IllegalArgumentException("Incorrect order status change procedure");
         }
-        final User customer = order.get().getCustomer();
-        if (Objects.equals(status.toString(), "CANCELLED")){
-            final Present present = order.get().getPresent();
-            userService.setCoinsForUser(customer.getId(), customer.getCoins() + present.getPriceCoins());
+        if (status == OrderStatus.CANCELLED) {
+            final Present present = order.getPresent();
+            userService.changeCoinsForOrder(order.getCustomer().getId(), present.getPriceCoins());
             presentService.setStock(present.getId(), present.getStock() + 1);
         }
-        order.get().setStatus(status);
-
-        return orderRepository.save(order.get());
+        return order;
     }
 
 

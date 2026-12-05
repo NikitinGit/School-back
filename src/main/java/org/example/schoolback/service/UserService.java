@@ -1,9 +1,13 @@
 package org.example.schoolback.service;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.PersistenceContext;
 import org.apache.commons.lang3.StringUtils;
 import org.example.schoolback.dto.UserDTO;
 import org.example.schoolback.entity.Role;
 import org.example.schoolback.entity.User;
+import org.example.schoolback.repository.RankRepository;
 import org.example.schoolback.repository.UserRepository;
 import org.example.schoolback.util.Updater;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,17 +25,19 @@ import java.util.Optional;
 @Service
 @Transactional
 public class UserService {
+    private static final int COINS_PER_EXP = 10;
+
     @Autowired
     private UserRepository userRepository;
 
     @Autowired
     private EnrollmentHistoryService enrollmentHistoryService;
 
-    /**
-     * Сколько опыта нужно на один уровень. Значение условное: в описании
-     * возможности порог не задан, поэтому вынесено в одно место, чтобы менять его здесь.
-     */
-    private static final long EXPERIENCE_PER_RANK = 100L;
+    @Autowired
+    private RankRepository rankRepository;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Transactional(readOnly = true)
     public Optional<User> getCurrentUser() {
@@ -48,6 +54,13 @@ public class UserService {
         return userRepository.findById(id);
     }
 
+    private User getUserForUpdate(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("User not found with id: " + id));
+        // Профиль мог быть загружен до блокировки, например при получении текущего пользователя.
+        entityManager.refresh(user, LockModeType.PESSIMISTIC_WRITE);
+        return user;
+    }
 
     public User createUser(UserDTO userDTO, Converter<UserDTO, User> converter) {
         final User newUser = Optional.ofNullable(converter.convert(userDTO))
@@ -65,41 +78,19 @@ public class UserService {
     }
 
     public User updateUser(Long userId, UserDTO userDTO, Updater<User, UserDTO> updater) {
-        final User existUser = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException(String.format("User not found with id: %d", userId)));
-
-        final User updatedUser = new User();
-        updater.update(updatedUser, userDTO);
-        validateUpdate(userId, updatedUser);
-
-        updatedUser.setId(userId);
-        //пользователь при правке собирается заново из присланных полей, а опыт и уровень
-        //в запросе не приходят: переносим уже накопленное, иначе правка профиля его обнулила бы
-        updatedUser.setCoins(existUser.getCoins());
-        updatedUser.setExperience(existUser.getExperience());
-        updatedUser.setRankLevel(existUser.getRankLevel());
-        //пароль меняется, только если его прислали: иначе остаётся прежний
-        if (updatedUser.getPassword() == null) {
-            updatedUser.setPassword(existUser.getPassword());
-        }
-
-        return userRepository.save(updatedUser);
+        final User user = getUserForUpdate(userId);
+        validateUpdate(user, userDTO);
+        updater.update(user, userDTO);
+        return user;
     }
 
     public void addCoins(Long studentId, Long amount, String description) {
         if (amount == null || amount <= 0) {
             throw new IllegalArgumentException("Amount must be positive");
         }
-
-        final User student = userRepository.findById(studentId)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        String.format("Student not found with id: %d", studentId)));
         final User teacher = getCurrentUser()
                 .orElseThrow(() -> new IllegalArgumentException("Current teacher not found"));
-
-        student.setCoins((student.getCoins() == null ? 0L : student.getCoins()) + amount);
-        userRepository.save(student);
-        enrollmentHistoryService.saveEnrollmentHistory(teacher, student, amount, 0L, description);
+        grantReward(studentId, amount, 0L, teacher, description);
     }
 
     public void deleteUser(Long userId) {
@@ -110,43 +101,38 @@ public class UserService {
         userRepository.delete(user.get());
     }
 
-    /**
-     * Начисление за принятую задачу: монеты и опыт сразу, уровень пересчитывается от опыта.
-     * Запись в историю начислений делает вызывающая служба — она знает причину начисления.
-     *
-     * @return обновлённый пользователь
-     */
-    public User addTaskReward(Long studentId, long coins, long experience) {
-        if (coins < 0 || experience < 0) {
+    public void grantReward(Long studentId, long coins, long bonusExp, User author, String description) {
+        if (coins < 0 || bonusExp < 0) {
             throw new IllegalArgumentException("Reward cannot be negative");
         }
 
-        final User student = userRepository.findById(studentId)
-                .orElseThrow(() -> new IllegalArgumentException(String.format("Student not found with id: %d", studentId)));
-
-        //монеты у давно созданных пользователей могут быть не заданы, поэтому пустое значение считаем нулём
-        student.setCoins((student.getCoins() == null ? 0L : student.getCoins()) + coins);
-        student.setExperience((student.getExperience() == null ? 0L : student.getExperience()) + experience);
-        student.setRankLevel(rankForExperience(student.getExperience()));
-
-        return userRepository.save(student);
+        final User student = getUserForUpdate(studentId);
+        final int remainingCoins = student.getCoinExpRemainder() + (int) (coins % COINS_PER_EXP);
+        final long convertedExp = coins / COINS_PER_EXP + remainingCoins / COINS_PER_EXP;
+        final long earnedExp;
+        try {
+            earnedExp = Math.addExact(bonusExp, convertedExp);
+            student.setCoins(Math.addExact(student.getCoins(), coins));
+            student.setExperience(Math.addExact(student.getExperience(), earnedExp));
+        } catch (ArithmeticException ex) {
+            throw new IllegalArgumentException("Reward exceeds the maximum balance", ex);
+        }
+        student.setCoinExpRemainder(remainingCoins % COINS_PER_EXP);
+        if (earnedExp > 0) {
+            int level = rankRepository.levelForExperience(student.getExperience());
+            student.setRankLevel(Math.max(student.getRankLevel(), level));
+        }
+        enrollmentHistoryService.saveEnrollmentHistory(author, student, coins, earnedExp, description);
     }
 
-    /** Уровень: единица плюс по одному за каждые EXPERIENCE_PER_RANK опыта. */
-    private static int rankForExperience(long experience) {
-        return (int) (1 + experience / EXPERIENCE_PER_RANK);
-    }
-
-    public void setCoinsForUser(Long userId, Long coins) {
-        if(coins < 0){
-            throw new IllegalArgumentException("Coins cannot be negative");
+    User changeCoinsForOrder(Long customerId, long delta) {
+        User customer = getUserForUpdate(customerId);
+        long balance = Math.addExact(customer.getCoins(), delta);
+        if (balance < 0) {
+            throw new IllegalStateException("User does not have enough coins to buy present");
         }
-        Optional<User> user = userRepository.findById(userId);
-        if (user.isEmpty()) {
-            throw new IllegalArgumentException(String.format("User not found with id: %d", userId));
-        }
-        user.get().setCoins(coins);
-        userRepository.save(user.get());
+        customer.setCoins(balance);
+        return customer;
     }
 
     /**
@@ -164,9 +150,7 @@ public class UserService {
         }
     }
 
-    private void validateUpdate(Long userId, User updatedUser) {
-        final User existUser = userRepository.findById(userId).get();
-
+    private void validateUpdate(User existUser, UserDTO updatedUser) {
         //если в рамках обновления был изменён логин, то мы проверяем, есть ли в бд уже пользователь с таким логином
         if (!existUser.getLogin().equals(updatedUser.getLogin()) && userRepository.findByLogin(updatedUser.getLogin()).isPresent()) {
             throw new IllegalArgumentException(String.format("User with login %s already exists", updatedUser.getLogin()));

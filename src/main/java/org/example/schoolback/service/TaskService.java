@@ -58,8 +58,6 @@ public class TaskService {
     @Autowired
     private UserService userService;
     @Autowired
-    private EnrollmentHistoryService enrollmentHistoryService;
-    @Autowired
     private TaskAssembler taskAssembler;
     @Autowired
     private TaskAnswerAssembler taskAnswerAssembler;
@@ -244,7 +242,8 @@ public class TaskService {
      */
     public TaskAnswerDTO reviewAnswer(Long taskId, Long studentId, ReviewAnswerRequest request) {
         final User teacher = currentUser();
-        final Task task = requireTask(taskId);
+        final Task task = taskRepository.findForReview(taskId)
+                .orElseThrow(() -> new IllegalArgumentException("Task with id: " + taskId + " not found"));
         requireTaskManager(task, teacher);
 
         if (request == null || request.status() == null
@@ -282,8 +281,8 @@ public class TaskService {
 
     /**
      * Награда за принятый ответ: монеты достаются каждому, чей ответ приняли,
-     * а опыт — только первым rewardExpSlots ученикам. Если ограничение не задано,
-     * опыт получают все.
+     * а дополнительный опыт — первым rewardExpSlots ученикам. Если ограничение не задано,
+     * дополнительный опыт получают все.
      *
      * @param acceptedBefore сколько учеников получили «принято» до этого ответа
      */
@@ -297,8 +296,7 @@ public class TaskService {
             return;
         }
 
-        final User student = userService.addTaskReward(studentId, coins, experience);
-        enrollmentHistoryService.saveEnrollmentHistory(teacher, student, coins, experience,
+        userService.grantReward(studentId, coins, experience, teacher,
                 String.format("Задача: %s", task.getTitle()));
     }
 
