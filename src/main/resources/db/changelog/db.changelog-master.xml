@@ -90,4 +90,7 @@
     <changeSet id="20" author="Codex">
         <sqlFile path="db/changelog/sql/create_ranks_and_coin_exp_remainder.sql"/>
     </changeSet>
+    <changeSet id="21" author="Codex">
+        <sqlFile path="db/changelog/sql/create_push_notifications.sql"/>
+    </changeSet>
 </databaseChangeLog>
