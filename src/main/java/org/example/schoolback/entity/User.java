@@ -49,6 +49,9 @@ public class User {
 	@Column(name = "balance_coins", nullable = false)
 	private Long coins = 0L;
 
+	@Column(name = "coin_exp_remainder", nullable = false)
+	private int coinExpRemainder;
+
 	@Column(name = "balance_exp", nullable = false)
 	private Long experience = 0L;
 
