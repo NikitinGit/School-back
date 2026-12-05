@@ -155,7 +155,7 @@ public class TaskController {
             description = """
                     Проверяется последняя попытка ученика.
                     При ACCEPTED ученику начисляются монеты и опыт, появляется запись в истории начислений.
-                    Опыт достаётся только первым ученикам, если у задачи задано ограничение.
+                    Коины конвертируются в EXP у каждого получателя. Лимит мест относится к дополнительной награде в EXP.
                     """)
     public ResponseEntity<TaskAnswerDTO> reviewAnswer(@PathVariable Long taskId,
                                                       @PathVariable Long studentId,
