@@ -1,6 +1,5 @@
 package org.example.schoolback.dto;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -24,6 +23,9 @@ public class EnrollmentHistoryDTO {
 
     @JsonProperty("enrolled_coins")
     private Long enrolledCoins;
+
+    @JsonProperty("enrolled_exp")
+    private Long enrolledExp;
 
     @JsonProperty(value = "date")
     private LocalDateTime date;
