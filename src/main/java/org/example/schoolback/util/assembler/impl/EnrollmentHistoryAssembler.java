@@ -18,6 +18,7 @@ public class EnrollmentHistoryAssembler {
         dto.setStudentName(enrollmentHistory.getUser().getFirstName() + " " +
                 enrollmentHistory.getUser().getPatronymicName());
         dto.setEnrolledCoins(enrollmentHistory.getEnrolledCoins());
+        dto.setEnrolledExp(enrollmentHistory.getEnrolledExp());
         dto.setDate(enrollmentHistory.getEnrollmentDate());
         return dto;
     }
