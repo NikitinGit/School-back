@@ -58,6 +58,8 @@ public class TaskService {
     @Autowired
     private UserService userService;
     @Autowired
+    private NotificationService notificationService;
+    @Autowired
     private TaskAssembler taskAssembler;
     @Autowired
     private TaskAnswerAssembler taskAnswerAssembler;
@@ -274,6 +276,7 @@ public class TaskService {
 
         if (request.status().equals(AnswerStatus.ACCEPTED)) {
             giveReward(task, reviewed.getStudent().getId(), teacher, acceptedBefore);
+            notificationService.answerAccepted(reviewed);
         }
 
         return taskAnswerAssembler.toDto(reviewed);
