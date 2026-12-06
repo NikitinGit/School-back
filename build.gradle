@@ -29,6 +29,10 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-security'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    // Web Push формирует зашифрованный запрос, HTTP выполняет Spring RestClient.
+    implementation('nl.martijndwars:web-push:5.1.2') { transitive = false }
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.87'
+    implementation 'org.bitbucket.b_c:jose4j:0.9.7'
     //проверка полей запросов: без неё аннотации @Valid и @NotBlank ничего не делают,
     //потому что в сборке остаётся только описание аннотаций, без проверяющей библиотеки
     implementation 'org.springframework.boot:spring-boot-starter-validation'

@@ -93,4 +93,7 @@
     <changeSet id="21" author="Codex">
         <sqlFile path="db/changelog/sql/create_push_notifications.sql"/>
     </changeSet>
+    <changeSet id="22" author="Codex">
+        <sqlFile path="db/changelog/sql/add_web_push_subscriptions.sql"/>
+    </changeSet>
 </databaseChangeLog>
