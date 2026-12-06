@@ -22,6 +22,15 @@ configurations {
 
 repositories {
     mavenCentral()
+    maven {
+        name = 'GoogleMavenCentralMirror'
+        url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+        content {
+            includeModule 'nl.martijndwars', 'web-push'
+            includeModule 'org.bouncycastle', 'bcprov-jdk18on'
+            includeModule 'org.bitbucket.b_c', 'jose4j'
+        }
+    }
 }
 
 dependencies {
