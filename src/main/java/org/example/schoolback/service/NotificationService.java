@@ -1,6 +1,7 @@
 package org.example.schoolback.service;
 
 import lombok.RequiredArgsConstructor;
+import org.example.schoolback.dto.request.WebPushSubscriptionRequest;
 import org.example.schoolback.dto.response.NotificationResponse;
 import org.example.schoolback.entity.Notification;
 import org.example.schoolback.entity.PushDelivery;
@@ -45,7 +46,20 @@ public class NotificationService {
     }
 
     public void removeDevice(long deviceId) {
-        devices.removeForUser(deviceId, currentUserId());
+        devices.removeForUser(deviceId, currentUserId(), List.of("android", "ios"));
+    }
+
+    public long registerWebSubscription(WebPushSubscriptionRequest subscription) {
+        subscription.validate();
+        long userId = currentUserId();
+        long deviceId = devices.registerWeb(userId, subscription.endpoint(),
+                subscription.keys().p256dh(), subscription.keys().auth());
+        deliveries.removeForPreviousOwner(deviceId, userId);
+        return deviceId;
+    }
+
+    public void removeWebSubscription(long deviceId) {
+        devices.removeForUser(deviceId, currentUserId(), List.of("web"));
     }
 
     @Transactional(readOnly = true)

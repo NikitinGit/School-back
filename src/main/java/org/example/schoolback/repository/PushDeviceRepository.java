@@ -22,7 +22,18 @@ public interface PushDeviceRepository extends JpaRepository<PushDevice, Long> {
             """, nativeQuery = true)
     long register(@Param("userId") long userId, @Param("token") String token, @Param("platform") String platform);
 
+    @Query(value = """
+            INSERT INTO push_devices (user_id, platform, endpoint, p256dh, auth_secret)
+            VALUES (:userId, 'web', :endpoint, :p256dh, :auth)
+            ON CONFLICT (endpoint) DO UPDATE SET user_id = EXCLUDED.user_id,
+                p256dh = EXCLUDED.p256dh, auth_secret = EXCLUDED.auth_secret
+            RETURNING id
+            """, nativeQuery = true)
+    long registerWeb(@Param("userId") long userId, @Param("endpoint") String endpoint,
+                     @Param("p256dh") String p256dh, @Param("auth") String auth);
+
     @Modifying
-    @Query("DELETE FROM PushDevice d WHERE d.id = :deviceId AND d.user.id = :userId")
-    void removeForUser(@Param("deviceId") long deviceId, @Param("userId") long userId);
+    @Query("DELETE FROM PushDevice d WHERE d.id = :deviceId AND d.user.id = :userId AND d.platform IN :platforms")
+    void removeForUser(@Param("deviceId") long deviceId, @Param("userId") long userId,
+                       @Param("platforms") List<String> platforms);
 }

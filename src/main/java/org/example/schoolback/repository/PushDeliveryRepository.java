@@ -14,6 +14,10 @@ public interface PushDeliveryRepository extends JpaRepository<PushDelivery, Long
         long getId();
         long getDeviceId();
         String getToken();
+        String getPlatform();
+        String getEndpoint();
+        String getP256dh();
+        String getAuthSecret();
         long getNotificationId();
         long getTaskId();
         long getAnswerId();
@@ -28,14 +32,15 @@ public interface PushDeliveryRepository extends JpaRepository<PushDelivery, Long
     @Query(value = """
             SELECT q.id, d.id AS "deviceId", d.expo_token AS token, n.id AS "notificationId",
                    n.task_id AS "taskId", n.answer_id AS "answerId", n.event_type AS type,
-                   n.title, n.body, q.ticket_id AS "ticketId", q.failures
+                   n.title, n.body, q.ticket_id AS "ticketId", q.failures,
+                   d.platform, d.endpoint, d.p256dh, d.auth_secret AS "authSecret"
             FROM push_deliveries q
             JOIN push_devices d ON d.id = q.device_id
             JOIN notifications n ON n.id = q.notification_id AND n.user_id = d.user_id
-            WHERE q.next_attempt_at <= :now
+            WHERE q.next_attempt_at <= :now AND (d.platform <> 'web' OR :webEnabled)
             ORDER BY q.next_attempt_at, q.id LIMIT 1 FOR UPDATE OF d, q SKIP LOCKED
             """, nativeQuery = true)
-    Optional<Delivery> lockNext(@Param("now") Instant now);
+    Optional<Delivery> lockNext(@Param("now") Instant now, @Param("webEnabled") boolean webEnabled);
 
     @Modifying
     @Query("""

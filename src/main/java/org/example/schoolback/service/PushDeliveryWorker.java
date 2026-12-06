@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.example.schoolback.repository.PushDeliveryRepository;
 import org.example.schoolback.repository.PushDeliveryRepository.Delivery;
 import org.example.schoolback.repository.PushDeviceRepository;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -26,6 +27,7 @@ public class PushDeliveryWorker {
     private final PushDeliveryRepository deliveries;
     private final PushDeviceRepository devices;
     private final ExpoPushClient expo;
+    private final WebPushClient webPushClient;
     private final PushQuietHours quietHours;
     private final Clock clock;
 
@@ -39,7 +41,7 @@ public class PushDeliveryWorker {
     }
 
     private boolean processNext() {
-        Optional<Delivery> next = deliveries.lockNext(clock.instant());
+        Optional<Delivery> next = deliveries.lockNext(clock.instant(), webPushClient.isEnabled());
         if (next.isEmpty()) {
             return false;
         }
@@ -55,18 +57,37 @@ public class PushDeliveryWorker {
         }
 
         try {
-            ExpoPushClient.Result result = sending ? expo.send(delivery) : expo.receipt(delivery.getTicketId());
-            handleResult(delivery, result);
-        } catch (RestClientResponseException ex) {
-            if (ex.getStatusCode().value() == 429 || ex.getStatusCode().value() == 408 || ex.getStatusCode().is5xxServerError()) {
-                retry(delivery, delivery.getTicketId());
+            if ("web".equals(delivery.getPlatform())) {
+                sendWeb(delivery);
             } else {
-                fail(delivery, "HTTP " + ex.getStatusCode().value());
+                ExpoPushClient.Result result = sending ? expo.send(delivery) : expo.receipt(delivery.getTicketId());
+                handleResult(delivery, result);
             }
+        } catch (RestClientResponseException ex) {
+            handleHttpError(delivery, ex.getStatusCode());
         } catch (RestClientException ex) {
             retry(delivery, delivery.getTicketId());
         }
         return true;
+    }
+
+    private void sendWeb(Delivery delivery) {
+        HttpStatusCode status = webPushClient.send(delivery);
+        if (status.is2xxSuccessful()) {
+            deliveries.finish(delivery.getId());
+        } else if (status.value() == 404 || status.value() == 410) {
+            devices.deleteById(delivery.getDeviceId());
+        } else {
+            handleHttpError(delivery, status);
+        }
+    }
+
+    private void handleHttpError(Delivery delivery, HttpStatusCode status) {
+        if (status.value() == 429 || status.value() == 408 || status.is5xxServerError()) {
+            retry(delivery, delivery.getTicketId());
+        } else {
+            fail(delivery, "HTTP " + status.value());
+        }
     }
 
     private void handleResult(Delivery delivery, ExpoPushClient.Result result) {

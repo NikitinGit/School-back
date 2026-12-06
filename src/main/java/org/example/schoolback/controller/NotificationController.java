@@ -8,8 +8,10 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
+import org.example.schoolback.dto.request.WebPushSubscriptionRequest;
 import org.example.schoolback.dto.response.NotificationResponse;
 import org.example.schoolback.service.NotificationService;
+import org.example.schoolback.service.WebPushClient;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -31,12 +33,39 @@ import java.util.List;
 @RequiredArgsConstructor
 public class NotificationController {
     private final NotificationService notificationService;
+    private final WebPushClient webPushClient;
 
     public record DeviceRequest(
             @NotBlank @Size(max = 255) @Pattern(regexp = "(?:Expo|Exponent)PushToken\\[[A-Za-z0-9_-]+\\]") String token,
             @NotBlank @Pattern(regexp = "android|ios") String platform) {}
 
     public record RegisteredDevice(long id) {}
+    public record VapidPublicKey(String publicKey) {}
+
+    @GetMapping("/web-push/public-key")
+    @Operation(summary = "Получить публичный ключ VAPID для подписки браузера")
+    public ResponseEntity<VapidPublicKey> webPushPublicKey() {
+        if (!webPushClient.isEnabled()) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+        }
+        return ResponseEntity.ok(new VapidPublicKey(webPushClient.getPublicKey()));
+    }
+
+    @PutMapping("/web-push-subscriptions")
+    @Operation(summary = "Привязать подписку браузера к текущему ученику")
+    public ResponseEntity<RegisteredDevice> registerWeb(@Valid @RequestBody WebPushSubscriptionRequest request) {
+        if (!webPushClient.isEnabled()) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+        }
+        return ResponseEntity.ok(new RegisteredDevice(notificationService.registerWebSubscription(request)));
+    }
+
+    @DeleteMapping("/web-push-subscriptions/{id}")
+    @Operation(summary = "Отвязать браузер ученика при выходе")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeWeb(@PathVariable long id) {
+        notificationService.removeWebSubscription(id);
+    }
 
     @PutMapping("/push-devices")
     @Operation(summary = "Привязать Expo-токен устройства к текущему ученику")

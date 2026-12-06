@@ -34,9 +34,9 @@ public class ExpoPushClient {
     private record Receipts(Map<String, Result> data) {}
 
     public Result send(Delivery delivery) {
-        var message = Map.of("to", delivery.getToken(), "title", delivery.getTitle(), "body", delivery.getBody(),
-                "sound", "default", "data", Map.of("type", delivery.getType(), "notificationId", delivery.getNotificationId(),
-                        "screen", "task", "taskId", delivery.getTaskId(), "answerId", delivery.getAnswerId()));
+        PushMessage payload = PushMessage.from(delivery);
+        var message = Map.of("to", delivery.getToken(), "title", payload.title(), "body", payload.body(),
+                "sound", "default", "data", payload.data());
         Tickets tickets = client.post().uri("/send").contentType(MediaType.APPLICATION_JSON)
                 .body(List.of(message)).retrieve().body(Tickets.class);
         if (tickets == null || tickets.data() == null || tickets.data().size() != 1 || tickets.data().getFirst() == null) {
