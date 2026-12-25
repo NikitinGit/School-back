@@ -13,6 +13,8 @@ import org.springframework.data.repository.query.Param;
 public interface UserRepository extends JpaRepository<User, Long> {
 	Optional<User> findByLogin(String login);
 
+    Optional<User> findByIdAndRole(Long id, Role role);
+
     @Query("SELECT u FROM User u WHERE u.role = :role")
     Page<User> findByRole(@Param("role") Role role, Pageable pageable);
 

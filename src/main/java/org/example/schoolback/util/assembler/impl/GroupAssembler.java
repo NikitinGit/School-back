@@ -8,8 +8,6 @@ import org.example.schoolback.util.assembler.ConverterModelAssembler;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.util.Optional;
-
 @Component
 public class GroupAssembler  extends ConverterModelAssembler<Group, GroupDTO> {
     @Autowired
@@ -31,21 +29,15 @@ public class GroupAssembler  extends ConverterModelAssembler<Group, GroupDTO> {
 
     @Override
     public Group createEntity(GroupDTO groupDTO) {
-        final Optional<User> teacher = userService.getUserById(groupDTO.getTeacherId());
-
         Group group = new Group();
-        group.setName(groupDTO.getGroupName());
-        teacher.ifPresent(group::setTeacher);
+        updateEntity(group, groupDTO);
         return group;
     }
 
     @Override
     public void updateEntity(Group existingGroup, GroupDTO groupDTO) {
-        final Optional<User> teacher = userService.getUserById(groupDTO.getTeacherId());
-
+        final User teacher = userService.requireTeacher(groupDTO.getTeacherId());
         existingGroup.setName(groupDTO.getGroupName());
-        if (teacher.isPresent()) {
-            existingGroup.setTeacher(teacher.get());
-        }
+        existingGroup.setTeacher(teacher);
     }
 }

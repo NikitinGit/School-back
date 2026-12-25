@@ -2,6 +2,7 @@ package org.example.schoolback.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import jakarta.validation.Valid;
 import org.example.schoolback.dto.GroupDTO;
 import org.example.schoolback.dto.request.CreateGroupRequest;
 import org.example.schoolback.entity.Group;
@@ -50,7 +51,7 @@ public class GroupController {
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Создать новую группу")
-    public ResponseEntity<GroupDTO> createGroup(@RequestBody CreateGroupRequest createGroupRequest) {
+    public ResponseEntity<GroupDTO> createGroup(@Valid @RequestBody CreateGroupRequest createGroupRequest) {
         final Group createdGroup = groupService.createGroup(createGroupRequest, resource -> groupAssembler.createEntity(resource));
         final GroupDTO resource = groupAssembler.toModel(createdGroup);
         return ResponseEntity.status(HttpStatus.CREATED).body(resource);
@@ -59,8 +60,12 @@ public class GroupController {
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Обновить группу")
-    public ResponseEntity<GroupDTO> updateGroup(@PathVariable Long id, @RequestBody CreateGroupRequest createGroupRequest) {
-        final Group updatedGroup = groupService.updateGroup(id, createGroupRequest, (groupEntity, resource) -> groupAssembler.updateEntity(groupEntity, resource));
+    public ResponseEntity<GroupDTO> updateGroup(@PathVariable Long id, @Valid @RequestBody CreateGroupRequest createGroupRequest) {
+        final Group updatedGroup = groupService.updateGroup(
+                id,
+                createGroupRequest,
+                (groupEntity, resource) -> groupAssembler.updateEntity(groupEntity, resource)
+        );
         final GroupDTO resource = groupAssembler.toModel(updatedGroup);
         return ResponseEntity.ok(resource);
     }

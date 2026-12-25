@@ -6,6 +6,7 @@ import org.example.schoolback.dto.request.CreateGroupRequest;
 import org.example.schoolback.entity.Group;
 import org.example.schoolback.entity.Role;
 import org.example.schoolback.entity.User;
+import org.example.schoolback.exception.ResourceNotFoundException;
 import org.example.schoolback.repository.GroupRepository;
 import org.example.schoolback.util.Updater;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -63,19 +64,15 @@ public class GroupService {
     }
 
     public Group updateGroup(Long groupId, CreateGroupRequest createGroupRequest, Updater<Group, GroupDTO> updater) {
-        if (groupRepository.findById(groupId).isEmpty()) {
-            throw new IllegalArgumentException(String.format("Group with id: %d not found ", groupId));
-        }
+        final Group group = groupRepository.findById(groupId)
+                .orElseThrow(() -> new ResourceNotFoundException(String.format("Группа с идентификатором %d не найдена", groupId)));
+        validateNameChange(group, createGroupRequest.getGroupName());
+
         final GroupDTO groupDTO = new GroupDTO();
         groupDTO.setGroupName(createGroupRequest.getGroupName());
         groupDTO.setTeacherId(createGroupRequest.getTeacherId());
-
-        final Group updatedGroup = new Group();
-        updater.update(updatedGroup, groupDTO);
-        validateUpdate(groupId, updatedGroup);
-
-        updatedGroup.setId(groupId);
-        return groupRepository.save(updatedGroup);
+        updater.update(group, groupDTO);
+        return group;
     }
 
     public void deleteGroup(Long groupId) {
@@ -125,37 +122,18 @@ public class GroupService {
     }
 
     private void validateCreate(Group group) {
-        validateCommonFields(group);
+        if (StringUtils.isBlank(group.getName())) {
+            throw new IllegalArgumentException("Название группы не может быть пустым");
+        }
 
         if (groupRepository.findByNameIgnoreCase(group.getName()).isPresent()) {
-            throw new IllegalArgumentException(String.format("Group with given name: %s already exists", group.getName()));
+            throw new IllegalArgumentException(String.format("Группа с названием «%s» уже существует", group.getName()));
         }
     }
 
-    private void validateUpdate(Long groupId, Group updatedGroup) {
-        final Group existGroup = groupRepository.findById(groupId).get();
-
-        if (!existGroup.getName().equals(updatedGroup.getName()) && groupRepository.findByNameIgnoreCase(updatedGroup.getName()).isPresent()) {
-            throw new IllegalArgumentException(String.format("Group with given name: %s already exists", updatedGroup.getName()));
-        }
-    }
-
-
-    private void validateCommonFields(Group group) {
-        if (StringUtils.isBlank(group.getName())) {
-            throw new IllegalArgumentException("Group name cannot be empty");
-        }
-
-        if (group.getTeacher() == null) {
-            throw new IllegalArgumentException("Group cannot be without teacher");
-        }
-
-        Optional<User> teacher = userService.getUserById(group.getTeacher().getId());
-        if (teacher.isEmpty()) {
-            throw new IllegalArgumentException("Teacher with id " + group.getTeacher().getId() + " does not exist");
-        }
-        if (!teacher.get().getRole().equals(Role.TEACHER)) {
-            throw new IllegalArgumentException("User with id " + group.getTeacher().getId() + " is not teacher");
+    private void validateNameChange(Group group, String newName) {
+        if (!group.getName().equalsIgnoreCase(newName) && groupRepository.findByNameIgnoreCase(newName).isPresent()) {
+            throw new IllegalArgumentException(String.format("Группа с названием «%s» уже существует", newName));
         }
     }
 }

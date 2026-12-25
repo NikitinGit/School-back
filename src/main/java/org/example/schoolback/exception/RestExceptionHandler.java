@@ -74,9 +74,12 @@ public class RestExceptionHandler {
     @ExceptionHandler({MethodArgumentTypeMismatchException.class, HttpMessageNotReadableException.class})
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponse handleMalformedRequest(Exception ex) {
+        String message = ex.getCause() instanceof InvalidTeacherIdFormatException error
+                ? error.getOriginalMessage()
+                : "Некорректные данные запроса";
         return new ErrorResponse(
                 "VALIDATION_ERROR",
-                "Некорректные данные запроса",
+                message,
                 LocalDateTime.now()
         );
     }
@@ -84,12 +87,18 @@ public class RestExceptionHandler {
     /** Ошибки бизнес-валидации, которые службы используют для некорректных входных данных. */
     @ExceptionHandler(IllegalArgumentException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ErrorResponse handleIllegalArgument(IllegalArgumentException ex) {
+    public ErrorResponse handleIllegalArgument(IllegalArgumentException ex) {// валидация если тичер айди 0 и
         return new ErrorResponse(
                 "ERROR",
                 ex.getMessage(),
                 LocalDateTime.now()
         );
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ErrorResponse handleNotFound(ResourceNotFoundException ex) {
+        return new ErrorResponse("NOT_FOUND", ex.getMessage(), LocalDateTime.now());
     }
 
     @ExceptionHandler(Exception.class)

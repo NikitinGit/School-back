@@ -7,6 +7,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.example.schoolback.dto.UserDTO;
 import org.example.schoolback.entity.Role;
 import org.example.schoolback.entity.User;
+import org.example.schoolback.exception.ResourceNotFoundException;
 import org.example.schoolback.repository.RankRepository;
 import org.example.schoolback.repository.UserRepository;
 import org.example.schoolback.util.Updater;
@@ -54,9 +55,15 @@ public class UserService {
         return userRepository.findById(id);
     }
 
+    @Transactional(readOnly = true)
+    public User requireTeacher(Long teacherId) {
+        return userRepository.findByIdAndRole(teacherId, Role.TEACHER)
+                .orElseThrow(() -> new ResourceNotFoundException("Преподаватель с идентификатором " + teacherId + " не найден"));
+    }
+
     private User getUserForUpdate(Long id) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("User not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Пользователь с идентификатором: " + id + " не найден"));
         // Профиль мог быть загружен до блокировки, например при получении текущего пользователя.
         entityManager.refresh(user, LockModeType.PESSIMISTIC_WRITE);
         return user;
