@@ -1,6 +1,5 @@
 package org.example.schoolback.service;
 
-import org.apache.commons.lang3.StringUtils;
 import org.example.schoolback.dto.GroupDTO;
 import org.example.schoolback.dto.request.CreateGroupRequest;
 import org.example.schoolback.entity.Group;
@@ -37,7 +36,7 @@ public class GroupService {
         groupDTO.setTeacherId(createGroupRequest.getTeacherId());
 
         final Group newGroup = converter.convert(groupDTO);
-        validateCreate(newGroup);
+        requireAvailableName(newGroup.getName());
 
         return groupRepository.save(newGroup);
     }
@@ -66,10 +65,13 @@ public class GroupService {
     public Group updateGroup(Long groupId, CreateGroupRequest createGroupRequest, Updater<Group, GroupDTO> updater) {
         final Group group = groupRepository.findById(groupId)
                 .orElseThrow(() -> new ResourceNotFoundException(String.format("Группа с идентификатором %d не найдена", groupId)));
-        validateNameChange(group, createGroupRequest.getGroupName());
+        final String newName = createGroupRequest.getGroupName();
+        if (!group.getName().equalsIgnoreCase(newName)) {
+            requireAvailableName(newName);
+        }
 
         final GroupDTO groupDTO = new GroupDTO();
-        groupDTO.setGroupName(createGroupRequest.getGroupName());
+        groupDTO.setGroupName(newName);
         groupDTO.setTeacherId(createGroupRequest.getTeacherId());
         updater.update(group, groupDTO);
         return group;
@@ -124,19 +126,9 @@ public class GroupService {
         return groupRepository.save(existGroup);
     }
 
-    private void validateCreate(Group group) {
-        if (StringUtils.isBlank(group.getName())) {
-            throw new IllegalArgumentException("Название группы не может быть пустым");
-        }
-
-        if (groupRepository.findByNameIgnoreCase(group.getName()).isPresent()) {
-            throw new IllegalArgumentException(String.format("Группа с названием «%s» уже существует", group.getName()));
-        }
-    }
-
-    private void validateNameChange(Group group, String newName) {
-        if (!group.getName().equalsIgnoreCase(newName) && groupRepository.findByNameIgnoreCase(newName).isPresent()) {
-            throw new IllegalArgumentException(String.format("Группа с названием «%s» уже существует", newName));
+    private void requireAvailableName(String name) {
+        if (groupRepository.findByNameIgnoreCase(name).isPresent()) {
+            throw new IllegalArgumentException(String.format("Группа с названием «%s» уже существует", name));
         }
     }
 }
