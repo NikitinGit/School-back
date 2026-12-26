@@ -2,6 +2,8 @@ package org.example.schoolback.util.assembler.impl;
 
 import org.example.schoolback.dto.PersonName;
 import org.example.schoolback.dto.UserDTO;
+import org.example.schoolback.dto.response.StudentResponse;
+import org.example.schoolback.dto.response.TeacherResponse;
 import org.example.schoolback.dto.response.UserResponse;
 import org.example.schoolback.entity.User;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +15,7 @@ import java.util.List;
 
 @Component
 public class UserResourceAssembler {
+    private static final int VISIBLE_EMAIL_PREFIX_LENGTH = 3;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -29,6 +32,39 @@ public class UserResourceAssembler {
         resource.setExperience(user.getExperience());
         resource.setRankLevel(user.getRankLevel());
         return resource;
+    }
+
+    public StudentResponse toStudentResponse(User student) {
+        StudentResponse response = new StudentResponse();
+        response.setId(student.getId());
+        response.setName(PersonName.from(student));
+        response.setLogin(student.getLogin());
+        response.setEmail(maskEmail(student.getEmail()));
+        response.setBirthDate(student.getBirthDate());
+        response.setCoins(String.valueOf(student.getCoins()));
+        return response;
+    }
+
+    public TeacherResponse toTeacherResponse(User teacher) {
+        TeacherResponse response = new TeacherResponse();
+        response.setId(teacher.getId());
+        response.setName(PersonName.from(teacher));
+        response.setLogin(teacher.getLogin());
+        response.setEmail(maskEmail(teacher.getEmail()));
+        return response;
+    }
+
+    private static String maskEmail(String email) {
+        if (email == null) {
+            return null;
+        }
+        int domainStart = email.lastIndexOf('@');
+        if (domainStart <= 0 || domainStart == email.length() - 1) {
+            return null;
+        }
+        int visibleLength = Math.min(VISIBLE_EMAIL_PREFIX_LENGTH, email.codePointCount(0, domainStart));
+        int prefixEnd = email.offsetByCodePoints(0, visibleLength);
+        return email.substring(0, prefixEnd) + "***" + email.substring(domainStart);
     }
 
     public User createEntity(UserDTO resource) {

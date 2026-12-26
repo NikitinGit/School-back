@@ -48,3 +48,9 @@ curl -i -u admin 'http://localhost:8080/api/groups?page=1'
 | Преподаватель группы проекта | `teacherName` | Объект `teacher`, для проекта без группы приходит `null` |
 
 В `lib/types.ts` и на экранах используйте поля соответствующего человека. Например, фамилия ученика в начислении доступна как `transaction.student.last_name`. Для подписи из ФИО подойдёт `[person.last_name, person.first_name, person.middle_name].filter(Boolean).join(" ")`.
+
+## Почта в списках учеников и преподавателей
+
+В `GET /api/users/students` и `GET /api/users/teachers` каждый элемент `content` содержит поле `email` типа `string | null`. Показывайте его рядом с ФИО, если значение заполнено. Для выбора пользователя используйте `id`.
+
+Сервер показывает до трёх первых символов перед `@`, затем `***` и полный домен. Например, `detkina@gmail.com` отображается как `det***@gmail.com`, а `ab@example.org` как `ab***@example.org`. Если почта отсутствует, приходит `null`.

@@ -14,4 +14,6 @@ public class TeacherResponse {
     @JsonUnwrapped
     private PersonName name;
     private String login;
+    @Schema(description = "Маскированная электронная почта", example = "det***@gmail.com", nullable = true)
+    private String email;
 }

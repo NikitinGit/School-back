@@ -3,7 +3,6 @@ package org.example.schoolback.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
-import org.example.schoolback.dto.PersonName;
 import org.example.schoolback.dto.UserDTO;
 import org.example.schoolback.dto.response.StudentResponse;
 import org.example.schoolback.dto.response.TeacherResponse;
@@ -100,7 +99,7 @@ public class UserController {
         Sort sort = Sort.by(direction, sortBy);
         Pageable pageable = PageRequest.of(page, size, sort);
         Page<User> allStudents = userService.getByRole(Role.STUDENT, pageable);
-        return allStudents.map(this::convertToStudentResponse);
+        return allStudents.map(userResourceAssembler::toStudentResponse);
     }
 
     @GetMapping("/teachers")
@@ -115,25 +114,7 @@ public class UserController {
         Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
         Sort sort = Sort.by(direction, sortBy);
         Pageable pageable = PageRequest.of(page, size, sort);
-        Page<User> allStudents = userService.getByRole(Role.TEACHER, pageable);
-        return allStudents.map(this::convertToTeacherResponse);
-    }
-
-    private StudentResponse convertToStudentResponse(User student) {
-        StudentResponse response = new StudentResponse();
-        response.setId(student.getId());
-        response.setName(PersonName.from(student));
-        response.setLogin(student.getLogin());
-        response.setBirthDate(student.getBirthDate());
-        response.setCoins(String.valueOf(student.getCoins()));
-        return response;
-    }
-
-    private TeacherResponse convertToTeacherResponse(User teacher) {
-        TeacherResponse response = new TeacherResponse();
-        response.setId(teacher.getId());
-        response.setName(PersonName.from(teacher));
-        response.setLogin(teacher.getLogin());
-        return response;
+        Page<User> teachers = userService.getByRole(Role.TEACHER, pageable);
+        return teachers.map(userResourceAssembler::toTeacherResponse);
     }
 }

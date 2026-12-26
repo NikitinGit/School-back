@@ -17,6 +17,8 @@ public class StudentResponse {
     @JsonUnwrapped
     private PersonName name;
     private String login;
+    @Schema(description = "Маскированная электронная почта", example = "det***@gmail.com", nullable = true)
+    private String email;
     @JsonProperty("date_of_birth")
     private LocalDate birthDate;
     private String coins;
