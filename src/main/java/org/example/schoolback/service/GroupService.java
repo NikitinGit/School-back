@@ -96,6 +96,9 @@ public class GroupService {
 
         final Group existGroup = group.get();
         final User existStudent = student.get();
+        if (existStudent.getRole() != Role.STUDENT) {
+            throw new IllegalArgumentException("В группу можно добавить только ученика");
+        }
         if (existGroup.getParticipants().contains(existStudent)) {
             throw new IllegalArgumentException(String.format("Student with id: %d already a member of group with id %s ", studentId, groupId));
         }
