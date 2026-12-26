@@ -66,6 +66,12 @@ public class UserService {
                 .orElseThrow(() -> new ResourceNotFoundException("Преподаватель с идентификатором " + teacherId + " не найден"));
     }
 
+    @Transactional(readOnly = true)
+    public User requireStudent(Long studentId) {
+        return userRepository.findByIdAndRole(studentId, Role.STUDENT)
+                .orElseThrow(() -> studentNotFound(studentId));
+    }
+
     private User getUserForUpdate(Long id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Пользователь с идентификатором " + id + " не найден"));
@@ -143,7 +149,7 @@ public class UserService {
         try {
             int updated = userRepository.creditCoinsByIdAndRole(studentId, Role.STUDENT, coins);
             if (updated == 0) {
-                throw new ResourceNotFoundException("Ученик с идентификатором " + studentId + " не найден");
+                throw studentNotFound(studentId);
             }
         } catch (DataIntegrityViolationException ex) {
             if (ex.getMostSpecificCause() instanceof SQLException cause
@@ -152,6 +158,10 @@ public class UserService {
             }
             throw ex;
         }
+    }
+
+    private static ResourceNotFoundException studentNotFound(Long studentId) {
+        return new ResourceNotFoundException("Ученик с идентификатором " + studentId + " не найден");
     }
 
     User changeCoinsForOrder(Long customerId, long delta) {

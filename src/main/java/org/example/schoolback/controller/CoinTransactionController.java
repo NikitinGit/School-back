@@ -3,6 +3,7 @@ package org.example.schoolback.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 import org.example.schoolback.dto.EnrollmentHistoryDTO;
 import org.example.schoolback.dto.request.CreateCoinTransactionRequest;
 import org.example.schoolback.entity.User;
@@ -47,19 +48,18 @@ public class CoinTransactionController {
 
     @GetMapping("/{studentId}")
     @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER', 'STUDENT')")
-    @Operation(summary = "Получить информацию о истории начисления коинов для пользователя по его id")
+    @Operation(summary = "Получить историю начислений коинов по ID ученика")
     public Page<EnrollmentHistoryDTO> getCoinsHistoryById(
-            @PathVariable Long studentId,
+            @PathVariable @Positive Long studentId,
             @Parameter(description = "Номер страницы") @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "Размер страницы") @RequestParam(defaultValue = "5") int size,
             @RequestParam(defaultValue = "enrollmentDate") String sortBy,
             @RequestParam(defaultValue = "desc") String sortDir
     ) {
         final Pageable pageable = PageRequestFactory.create(page, size, sortBy, sortDir);
-        final User user = userService.getUserById(studentId)
-                .orElseThrow(() -> new IllegalArgumentException("Пользователь с идентификатором " + studentId + " не найден"));
+        final User student = userService.requireStudent(studentId);
 
-        return enrollmentHistoryService.getEnrollmentHistoryByUser(user, pageable)
+        return enrollmentHistoryService.getEnrollmentHistoryByUser(student, pageable)
                 .map(enrollmentHistoryAssembler::toDto);
     }
 
