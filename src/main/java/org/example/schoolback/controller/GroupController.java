@@ -3,6 +3,9 @@ package org.example.schoolback.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.PositiveOrZero;
 import org.example.schoolback.dto.GroupDTO;
 import org.example.schoolback.dto.request.CreateGroupRequest;
 import org.example.schoolback.entity.Group;
@@ -21,11 +24,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
 import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/groups")
 public class GroupController {
+
+    private static final int GROUPS_PER_PAGE = 5;
 
     @Autowired
     private GroupService groupService;
@@ -82,7 +88,7 @@ public class GroupController {
     @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER', 'STUDENT')")
     @Operation(summary = "Получить группы, в которых состоит пользователь",
             description = """
-                    Получить группы, в которых состоит пользователь.
+                    По 5 групп на странице, по убыванию id.
                     
                     **Влияние роли:**
                     - ADMIN: получает информацию о всех группах;
@@ -90,17 +96,12 @@ public class GroupController {
                     - STUDENT: получает информацию о группах, в которых он состоит;
                     """)
     public Page<GroupDTO> getAvailableGroups(
-            @Parameter(description = "Номер страницы") @RequestParam(defaultValue = "0") int page,
-            @Parameter(description = "Размер страницы") @RequestParam(defaultValue = "5") int size,
-            @RequestParam(defaultValue = "id") String sortBy,
-            @RequestParam(defaultValue = "asc") String sortDir
+            @Parameter(description = "Номер страницы, начиная с 0") @RequestParam(defaultValue = "0") @PositiveOrZero int page,
+            // Spring MVC по умолчанию пропускает неизвестные параметры запроса.
+            @Parameter(hidden = true) @RequestParam Map<@Pattern(regexp = "page") String, @NotBlank String> queryParameters
     ) {
-        Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
-        Sort sort = Sort.by(direction, sortBy);
-        Pageable pageable = PageRequest.of(page, size, sort);
-
-        final Page<Group> availableGroups = groupService.getAvailableGroupsForCurrentUser(pageable);
-        return availableGroups.map(x -> groupAssembler.toModel(x));
+        Pageable pageable = PageRequest.of(page, GROUPS_PER_PAGE, Sort.Direction.DESC, "id");
+        return groupService.getAvailableGroupsForCurrentUser(pageable).map(groupAssembler::toModel);
     }
 
     @PostMapping("/{groupId}/students/{studentId}")

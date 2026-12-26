@@ -27,10 +27,7 @@ public interface GroupRepository extends JpaRepository<Group, Long> {
 
     Page<Group> findByTeacherId(Long teacherId, Pageable pageable);
 
-    @Query(value = "SELECT g.* FROM groups g " +
-            "JOIN participants_groups pg ON g.id = pg.group_id " +
-            "WHERE pg.user_id = :userId",
-            nativeQuery = true)
+    @Query("SELECT g FROM Group g JOIN g.participants student WHERE student.id = :userId")
     Page<Group> findAllGroupsByStudentId(@Param("userId") Long studentId, Pageable pageable);
 
     Optional<Group> findByNameIgnoreCase(String name);
