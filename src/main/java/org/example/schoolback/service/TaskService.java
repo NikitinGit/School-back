@@ -15,6 +15,7 @@ import org.example.schoolback.entity.Role;
 import org.example.schoolback.entity.Task;
 import org.example.schoolback.entity.TaskAnswer;
 import org.example.schoolback.entity.User;
+import org.example.schoolback.exception.ResourceNotFoundException;
 import org.example.schoolback.repository.GroupRepository;
 import org.example.schoolback.repository.TaskAnswerRepository;
 import org.example.schoolback.repository.TaskRepository;
@@ -149,7 +150,7 @@ public class TaskService {
 
     public TaskDTO updateTask(Long taskId, TaskUpdateRequest request) {
         final User author = currentUser();
-        final Task task = requireTask(taskId);
+        final Task task = requireTaskForUpdate(taskId);
         requireTaskManager(task, author);
         validateUpdate(request);
 
@@ -163,10 +164,17 @@ public class TaskService {
     }
 
     public void deleteTask(Long taskId) {
-        final Task task = requireTask(taskId);
-        requireTaskManager(task, currentUser());
-
-        taskRepository.delete(task);
+        final User user = currentUser();
+        requireTeacherOrAdmin(user);
+        final boolean isAdmin = user.getRole() == Role.ADMIN;
+        final int deleted = taskRepository.deleteIfAdminOrAuthor(taskId, user.getId(), isAdmin);
+        if (deleted > 0) {
+            return;
+        }
+        if (!isAdmin && taskRepository.existsById(taskId)) {
+            throw new AccessDeniedException("Преподаватель может удалить только свою задачу");
+        }
+        throw taskNotFound(taskId);
     }
 
     /**
@@ -178,11 +186,11 @@ public class TaskService {
         if (!student.getRole().equals(Role.STUDENT)) {
             throw new AccessDeniedException("Only a student can submit an answer");
         }
+        final Task task = requireTask(taskId);
         if (request == null || StringUtils.isBlank(request.answerText())) {
             throw new IllegalArgumentException("Answer cannot be empty");
         }
 
-        final Task task = requireTask(taskId);
         requireVisibleToStudent(taskId, student);
 
         if (task.getDateFrom() != null && task.getDateFrom().isAfter(LocalDate.now())) {
@@ -244,8 +252,7 @@ public class TaskService {
      */
     public TaskAnswerDTO reviewAnswer(Long taskId, Long studentId, ReviewAnswerRequest request) {
         final User teacher = currentUser();
-        final Task task = taskRepository.findForReview(taskId)
-                .orElseThrow(() -> new IllegalArgumentException("Task with id: " + taskId + " not found"));
+        final Task task = requireTaskForUpdate(taskId);
         requireTaskManager(task, teacher);
 
         if (request == null || request.status() == null
@@ -430,8 +437,16 @@ public class TaskService {
 
     private Task requireTask(Long taskId) {
         return taskRepository.findById(taskId)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        String.format("Task with id: %d not found", taskId)));
+                .orElseThrow(() -> taskNotFound(taskId));
+    }
+
+    private Task requireTaskForUpdate(Long taskId) {
+        return taskRepository.findByIdForUpdate(taskId)
+                .orElseThrow(() -> taskNotFound(taskId));
+    }
+
+    private static ResourceNotFoundException taskNotFound(Long taskId) {
+        return new ResourceNotFoundException("Задача с идентификатором " + taskId + " не найдена");
     }
 
     private Group requireGroup(Long groupId) {
