@@ -24,3 +24,23 @@ curl -i -u admin 'http://localhost:8080/api/groups?page=1'
 ```
 
 Введите пароль локального администратора. Если доступно не больше пяти групп, вторая страница вернётся с `200` и пустым массивом `content`.
+
+## ФИО в ответах API
+
+Сервер передаёт имя в `first_name`, фамилию в `last_name`, отчество в `middle_name`. Все три поля присутствуют в объекте, значение `middle_name` может быть `null`.
+
+```json
+{ "first_name": "Анна", "last_name": "Соколова-Петрова", "middle_name": null }
+```
+
+| Где читать ФИО | Прежнее поле | Новый формат |
+| --- | --- | --- |
+| Профиль пользователя, `teacher` и `students[]` в группе, `customer` в заказе | `full_name` | Три поля прямо в объекте пользователя |
+| `GET /api/users/students` и `GET /api/users/teachers` | `fullName` | Три поля в каждом элементе `content` |
+| `/api/coin-transactions/{studentId}` и `/api/coin-transactions/issued` | `teacher_name`, `student_name` | Объекты `teacher` и `student` с тремя полями каждый |
+| Задача, в том числе в списке ученика | `teacherName` | Объект `teacher` |
+| Ответ на задачу | `studentName` | Объект `student` |
+| Проект и комментарий к проекту | `authorName` | Объект `author` |
+| Преподаватель группы проекта | `teacherName` | Объект `teacher`, для проекта без группы приходит `null` |
+
+В `lib/types.ts` и на экранах используйте поля соответствующего человека. Например, фамилия ученика в начислении доступна как `transaction.student.last_name`. Для подписи из ФИО подойдёт `[person.last_name, person.first_name, person.middle_name].filter(Boolean).join(" ")`.

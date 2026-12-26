@@ -23,7 +23,7 @@ public record TaskDTO(
         List<Long> groupIds,
         List<String> groupNames,
         Long teacherId,
-        String teacherName,
+        PersonName teacher,
         boolean overdue,
         LocalDateTime createdAt
 ) {

@@ -22,7 +22,7 @@ public record StudentTaskDTO(
         LocalDate dateFrom,
         LocalDate dateTo,
         String groupName,
-        String teacherName,
+        PersonName teacher,
         boolean overdue,
         LocalDateTime createdAt,
 

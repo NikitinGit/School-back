@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 /**
  * Проект. Четыре признака вычисляются на сервере относительно того, кто спрашивает.
  *
- * @param teacherName преподаватель группы, к которой привязан проект
+ * @param teacher     преподаватель группы, к которой привязан проект
  * @param likedByMe   запрашивающий уже отметил проект
  * @param inMyGroup   проект принадлежит группе, в которой состоит запрашивающий
  * @param mine        запрашивающий — автор проекта
@@ -22,8 +22,8 @@ public record ProjectDTO(
         String groupName,
         Long authorId,
         String authorLogin,
-        String authorName,
-        String teacherName,
+        PersonName author,
+        PersonName teacher,
         long likes,
         boolean likedByMe,
         boolean inMyGroup,

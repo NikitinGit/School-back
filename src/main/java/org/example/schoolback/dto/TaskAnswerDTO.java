@@ -11,7 +11,7 @@ public record TaskAnswerDTO(
         Long id,
         Long taskId,
         Long studentId,
-        String studentName,
+        PersonName student,
         Integer attempt,
         String answerText,
         AnswerStatus status,

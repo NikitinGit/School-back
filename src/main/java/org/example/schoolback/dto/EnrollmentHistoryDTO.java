@@ -15,11 +15,9 @@ public class EnrollmentHistoryDTO {
     @JsonProperty(value = "id", access = JsonProperty.Access.READ_ONLY)
     private Long id;
 
-    @JsonProperty("teacher_name")
-    private String teacherName;
+    private PersonName teacher;
 
-    @JsonProperty("student_name")
-    private String studentName;
+    private PersonName student;
 
     @JsonProperty("enrolled_coins")
     private Long enrolledCoins;

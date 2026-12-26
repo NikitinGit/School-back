@@ -1,5 +1,6 @@
 package org.example.schoolback.util.assembler.impl;
 
+import org.example.schoolback.dto.PersonName;
 import org.example.schoolback.dto.StudentTaskDTO;
 import org.example.schoolback.dto.TaskDTO;
 import org.example.schoolback.dto.request.CreateTaskRequest;
@@ -38,7 +39,7 @@ public class TaskAssembler {
                 groups.stream().map(Group::getId).collect(Collectors.toList()),
                 groups.stream().map(Group::getName).collect(Collectors.toList()),
                 task.getTeacher() == null ? null : task.getTeacher().getId(),
-                task.getTeacher() == null ? null : task.getTeacher().getFullName(),
+                PersonName.from(task.getTeacher()),
                 task.isOverdue(),
                 task.getCreatedAt()
         );
@@ -67,7 +68,7 @@ public class TaskAssembler {
                 task.getDateFrom(),
                 task.getDateTo(),
                 groups.isEmpty() ? null : groups.get(0).getName(),
-                task.getTeacher() == null ? null : task.getTeacher().getFullName(),
+                PersonName.from(task.getTeacher()),
                 task.isOverdue(),
                 task.getCreatedAt(),
 

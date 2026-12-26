@@ -1,14 +1,18 @@
 package org.example.schoolback.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.example.schoolback.dto.PersonName;
 import org.example.schoolback.entity.Role;
 
 import java.time.LocalDate;
 
 /** Данные пользователя, возвращаемые клиенту. */
+@Schema(allOf = PersonName.class)
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -19,14 +23,8 @@ public class UserResponse {
     private String login;
     @JsonProperty("role")
     private Role role;
-    @JsonProperty("first_name")
-    private String firstName;
-    @JsonProperty("last_name")
-    private String secondName;
-    @JsonProperty("middle_name")
-    private String patronymicName;
-    @JsonProperty("full_name")
-    private String fullName;
+    @JsonUnwrapped
+    private PersonName name;
     @JsonProperty("email")
     private String email;
     @JsonProperty("date_of_birth")

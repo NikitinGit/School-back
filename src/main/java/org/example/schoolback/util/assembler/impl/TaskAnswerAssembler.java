@@ -1,5 +1,6 @@
 package org.example.schoolback.util.assembler.impl;
 
+import org.example.schoolback.dto.PersonName;
 import org.example.schoolback.dto.TaskAnswerDTO;
 import org.example.schoolback.entity.TaskAnswer;
 import org.springframework.stereotype.Component;
@@ -15,7 +16,7 @@ public class TaskAnswerAssembler {
                 answer.getId(),
                 answer.getTask().getId(),
                 answer.getStudent().getId(),
-                answer.getStudent().getFullName(),
+                PersonName.from(answer.getStudent()),
                 answer.getAttempt(),
                 answer.getAnswerText(),
                 answer.getStatus(),

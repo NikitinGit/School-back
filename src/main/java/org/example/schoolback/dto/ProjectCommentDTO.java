@@ -6,7 +6,7 @@ public record ProjectCommentDTO(
         Long id,
         Long projectId,
         Long authorId,
-        String authorName,
+        PersonName author,
         String text,
         LocalDateTime createdAt
 ) {

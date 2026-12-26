@@ -1,8 +1,9 @@
 package org.example.schoolback.util.assembler.impl;
 
-import org.example.schoolback.entity.User;
+import org.example.schoolback.dto.PersonName;
 import org.example.schoolback.dto.UserDTO;
 import org.example.schoolback.dto.response.UserResponse;
+import org.example.schoolback.entity.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -21,10 +22,7 @@ public class UserResourceAssembler {
         resource.setId(user.getId());
         resource.setLogin(user.getLogin());
         resource.setRole(user.getRole());
-        resource.setFirstName(user.getFirstName());
-        resource.setSecondName(user.getSecondName());
-        resource.setPatronymicName(user.getPatronymicName());
-        resource.setFullName(user.getFullName());
+        resource.setName(PersonName.from(user));
         resource.setEmail(user.getEmail());
         resource.setBirthDate(user.getBirthDate());
         resource.setCoins(user.getCoins());

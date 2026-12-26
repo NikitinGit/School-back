@@ -1,5 +1,6 @@
 package org.example.schoolback.util.assembler.impl;
 
+import org.example.schoolback.dto.PersonName;
 import org.example.schoolback.dto.ProjectCommentDTO;
 import org.example.schoolback.dto.request.CreateCommentRequest;
 import org.example.schoolback.entity.Project;
@@ -19,7 +20,7 @@ public class ProjectCommentAssembler {
                 comment.getId(),
                 comment.getProject().getId(),
                 comment.getAuthor().getId(),
-                comment.getAuthor().getFullName(),
+                PersonName.from(comment.getAuthor()),
                 comment.getText(),
                 comment.getCreatedAt()
         );

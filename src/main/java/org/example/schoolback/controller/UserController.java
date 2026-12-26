@@ -3,6 +3,7 @@ package org.example.schoolback.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
+import org.example.schoolback.dto.PersonName;
 import org.example.schoolback.dto.UserDTO;
 import org.example.schoolback.dto.response.StudentResponse;
 import org.example.schoolback.dto.response.TeacherResponse;
@@ -121,7 +122,7 @@ public class UserController {
     private StudentResponse convertToStudentResponse(User student) {
         StudentResponse response = new StudentResponse();
         response.setId(student.getId());
-        response.setFullName(student.getFullName());
+        response.setName(PersonName.from(student));
         response.setLogin(student.getLogin());
         response.setBirthDate(student.getBirthDate());
         response.setCoins(String.valueOf(student.getCoins()));
@@ -131,7 +132,7 @@ public class UserController {
     private TeacherResponse convertToTeacherResponse(User teacher) {
         TeacherResponse response = new TeacherResponse();
         response.setId(teacher.getId());
-        response.setFullName(teacher.getFullName());
+        response.setName(PersonName.from(teacher));
         response.setLogin(teacher.getLogin());
         return response;
     }

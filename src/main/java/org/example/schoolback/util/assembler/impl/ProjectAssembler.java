@@ -1,5 +1,6 @@
 package org.example.schoolback.util.assembler.impl;
 
+import org.example.schoolback.dto.PersonName;
 import org.example.schoolback.dto.ProjectDTO;
 import org.example.schoolback.dto.request.CreateProjectRequest;
 import org.example.schoolback.dto.request.ProjectUpdateRequest;
@@ -32,8 +33,8 @@ public class ProjectAssembler {
                 group == null ? null : group.getName(),
                 author.getId(),
                 author.getLogin(),
-                author.getFullName(),
-                group == null || group.getTeacher() == null ? null : group.getTeacher().getFullName(),
+                PersonName.from(author),
+                group == null ? null : PersonName.from(group.getTeacher()),
                 context.likesOf(project.getId()),
                 context.likedBy(project.getId()),
                 context.isMyGroup(groupId),
