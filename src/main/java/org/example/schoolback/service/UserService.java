@@ -63,7 +63,7 @@ public class UserService {
 
     private User getUserForUpdate(Long id) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Пользователь с идентификатором: " + id + " не найден"));
+                .orElseThrow(() -> new ResourceNotFoundException("Пользователь с идентификатором " + id + " не найден"));
         // Профиль мог быть загружен до блокировки, например при получении текущего пользователя.
         entityManager.refresh(user, LockModeType.PESSIMISTIC_WRITE);
         return user;
@@ -93,24 +93,24 @@ public class UserService {
 
     public void addCoins(Long studentId, Long amount, String description) {
         if (amount == null || amount <= 0) {
-            throw new IllegalArgumentException("Amount must be positive");
+            throw new IllegalArgumentException("Количество коинов должно быть больше нуля");
         }
         final User teacher = getCurrentUser()
-                .orElseThrow(() -> new IllegalArgumentException("Current teacher not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Текущий преподаватель не найден"));
         grantReward(studentId, amount, 0L, teacher, description);
     }
 
     public void deleteUser(Long userId) {
         Optional<User> user = userRepository.findById(userId);
         if (user.isEmpty()) {
-            throw new IllegalArgumentException(String.format("User not found with id: %d", userId));
+            throw new IllegalArgumentException(String.format("Пользователь с идентификатором %d не найден", userId));
         }
         userRepository.delete(user.get());
     }
 
     public void grantReward(Long studentId, long coins, long bonusExp, User author, String description) {
         if (coins < 0 || bonusExp < 0) {
-            throw new IllegalArgumentException("Reward cannot be negative");
+            throw new IllegalArgumentException("Награда не может быть отрицательной");
         }
 
         final User student = getUserForUpdate(studentId);
@@ -122,7 +122,7 @@ public class UserService {
             student.setCoins(Math.addExact(student.getCoins(), coins));
             student.setExperience(Math.addExact(student.getExperience(), earnedExp));
         } catch (ArithmeticException ex) {
-            throw new IllegalArgumentException("Reward exceeds the maximum balance", ex);
+            throw new IllegalArgumentException("После начисления награды баланс превысит допустимый максимум", ex);
         }
         student.setCoinExpRemainder(remainingCoins % COINS_PER_EXP);
         if (earnedExp > 0) {
@@ -136,7 +136,7 @@ public class UserService {
         User customer = getUserForUpdate(customerId);
         long balance = Math.addExact(customer.getCoins(), delta);
         if (balance < 0) {
-            throw new IllegalStateException("User does not have enough coins to buy present");
+            throw new IllegalStateException("Недостаточно коинов для покупки подарка");
         }
         customer.setCoins(balance);
         return customer;
@@ -148,26 +148,26 @@ public class UserService {
      */
     private void validateCreate(User user) {
         if (userRepository.findByLogin(user.getLogin()).isPresent()) {
-            throw new IllegalArgumentException(String.format("Пользователь с таким логином %s already exists", user.getLogin()));
+            throw new IllegalArgumentException(String.format("Логин «%s» уже занят", user.getLogin()));
         }
         //почта необязательна: проверяем занятость только если она указана,
         //иначе второй пользователь без почты совпал бы с первым таким же
         if (!StringUtils.isBlank(user.getEmail()) && userRepository.findByEmail(user.getEmail()).isPresent()) {
-            throw new IllegalArgumentException(String.format("Пользователь с таким email %s already exists", user.getEmail()));
+            throw new IllegalArgumentException(String.format("Адрес электронной почты «%s» уже используется", user.getEmail()));
         }
     }
 
     private void validateUpdate(User existUser, UserDTO updatedUser) {
         //если в рамках обновления был изменён логин, то мы проверяем, есть ли в бд уже пользователь с таким логином
         if (!existUser.getLogin().equals(updatedUser.getLogin()) && userRepository.findByLogin(updatedUser.getLogin()).isPresent()) {
-            throw new IllegalArgumentException(String.format("User with login %s already exists", updatedUser.getLogin()));
+            throw new IllegalArgumentException(String.format("Логин «%s» уже занят", updatedUser.getLogin()));
         }
         //если в рамках обновления была изменена почта, то мы проверяем, есть ли в бд уже пользователь с такой почтой
         //Objects.equals, а не equals: у существующего пользователя почты может не быть
         if (!StringUtils.isBlank(updatedUser.getEmail())
                 && !Objects.equals(existUser.getEmail(), updatedUser.getEmail())
                 && userRepository.findByEmail(updatedUser.getEmail()).isPresent()) {
-            throw new IllegalArgumentException(String.format("User with email %s already exists", updatedUser.getEmail()));
+            throw new IllegalArgumentException(String.format("Адрес электронной почты «%s» уже используется", updatedUser.getEmail()));
         }
     }
 

@@ -12,10 +12,18 @@ import java.security.GeneralSecurityException;
 import java.util.Base64;
 
 public record WebPushSubscriptionRequest(
-        @NotBlank @Size(max = 2048) String endpoint,
-        @NotNull @Valid Keys keys) {
+        @NotBlank(message = "Укажите адрес службы Web Push")
+        @Size(max = 2048, message = "Адрес службы Web Push должен содержать не более {max} символов")
+        String endpoint,
+        @NotNull(message = "Укажите ключи подписки Web Push") @Valid Keys keys) {
 
-    public record Keys(@NotBlank @Size(max = 88) String p256dh, @NotBlank @Size(max = 24) String auth) {}
+    public record Keys(
+            @NotBlank(message = "Укажите ключ p256dh")
+            @Size(max = 88, message = "Ключ p256dh должен содержать не более {max} символов")
+            String p256dh,
+            @NotBlank(message = "Укажите ключ auth")
+            @Size(max = 24, message = "Ключ auth должен содержать не более {max} символов")
+            String auth) {}
 
     public void validate() {
         try {

@@ -10,12 +10,11 @@ import org.example.schoolback.entity.Role;
 import org.example.schoolback.entity.User;
 import org.example.schoolback.service.OrderService;
 import org.example.schoolback.service.UserService;
+import org.example.schoolback.util.PageRequestFactory;
 import org.example.schoolback.util.assembler.impl.OrderAssembler;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -62,9 +61,7 @@ public class OrderController {
             @RequestParam(defaultValue = "orderDate") String sortBy,
             @RequestParam(defaultValue = "asc") String sortDir
     ) {
-        Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
-        Sort sort = Sort.by(direction, sortBy);
-        Pageable pageable = PageRequest.of(page, size, sort);
+        Pageable pageable = PageRequestFactory.create(page, size, sortBy, sortDir);
 
         final User currentUser = userService.getCurrentUser().get();
         Page<Order> result;

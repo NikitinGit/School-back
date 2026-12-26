@@ -78,7 +78,7 @@ public class ProjectService {
             case MY -> projectRepository.findByAuthorId(viewer.getId(), pageable);
             case GROUP -> {
                 if (groupId == null) {
-                    throw new IllegalArgumentException("Group id is required to show projects of a group");
+                    throw new IllegalArgumentException("Укажите идентификатор группы для просмотра её проектов");
                 }
                 final Group group = requireGroup(groupId);
                 requireGroupAccess(group, viewer);
@@ -201,7 +201,7 @@ public class ProjectService {
         requireVisible(project, author);
 
         if (request == null || StringUtils.isBlank(request.text())) {
-            throw new IllegalArgumentException("Comment cannot be empty");
+            throw new IllegalArgumentException("Комментарий не может быть пустым");
         }
 
         final ProjectComment comment = projectCommentAssembler.toEntity(request, project, author);
@@ -217,11 +217,11 @@ public class ProjectService {
         final Project project = requireProject(projectId);
         final ProjectComment comment = projectCommentRepository.findById(commentId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        String.format("Comment with id: %d not found", commentId)));
+                        String.format("Комментарий с идентификатором %d не найден", commentId)));
 
         if (!comment.getProject().getId().equals(project.getId())) {
             throw new IllegalArgumentException(
-                    String.format("Comment with id %d does not belong to project with id %d", commentId, projectId));
+                    String.format("Комментарий с идентификатором %d не относится к проекту с идентификатором %d", commentId, projectId));
         }
 
         final boolean allowed = user.getRole().equals(Role.ADMIN)
@@ -229,7 +229,7 @@ public class ProjectService {
                 || project.getAuthor().getId().equals(user.getId());
         if (!allowed) {
             throw new AccessDeniedException(
-                    String.format("Comment with id %d was written by another user", commentId));
+                    String.format("Комментарий с идентификатором %d написал другой пользователь", commentId));
         }
 
         projectCommentRepository.delete(comment);
@@ -280,11 +280,11 @@ public class ProjectService {
 
     private void validateFields(String title, ProjectVisibility visibility, Long groupId) {
         if (StringUtils.isBlank(title)) {
-            throw new IllegalArgumentException("Project title cannot be empty");
+            throw new IllegalArgumentException("Название проекта не может быть пустым");
         }
         //без группы проект, видимый только группе, не виден никому, кроме автора
         if (ProjectVisibility.GROUP_ONLY.equals(visibility) && groupId == null) {
-            throw new IllegalArgumentException("Project visible to a group only must have a group");
+            throw new IllegalArgumentException("Укажите группу, которой будет виден проект");
         }
     }
 
@@ -297,7 +297,7 @@ public class ProjectService {
             return;
         }
         throw new AccessDeniedException(
-                String.format("Project with id %d belongs to another user", project.getId()));
+                String.format("У проекта с идентификатором %d другой автор", project.getId()));
     }
 
     private void requireVisible(Project project, User viewer) {
@@ -306,7 +306,7 @@ public class ProjectService {
         }
         if (!projectRepository.isVisibleTo(project.getId(), viewer.getId())) {
             throw new AccessDeniedException(
-                    String.format("Project with id %d is not available to current user", project.getId()));
+                    String.format("Проект с идентификатором %d недоступен текущему пользователю", project.getId()));
         }
     }
 
@@ -325,7 +325,7 @@ public class ProjectService {
                 .anyMatch(studentGroup -> studentGroup.getId().equals(group.getId()));
         if (!participant) {
             throw new AccessDeniedException(
-                    String.format("Group with id %d is not available to current user", group.getId()));
+                    String.format("Группа с идентификатором %d недоступна текущему пользователю", group.getId()));
         }
     }
 
@@ -337,17 +337,17 @@ public class ProjectService {
     private Project requireProject(Long projectId) {
         return projectRepository.findById(projectId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        String.format("Project with id: %d not found", projectId)));
+                        String.format("Проект с идентификатором %d не найден", projectId)));
     }
 
     private Group requireGroup(Long groupId) {
         return groupRepository.findById(groupId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        String.format("Group with id: %d not found ", groupId)));
+                        String.format("Группа с идентификатором %d не найдена", groupId)));
     }
 
     private User currentUser() {
         return userService.getCurrentUser()
-                .orElseThrow(() -> new IllegalArgumentException("Current user not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Текущий пользователь не найден"));
     }
 }

@@ -55,13 +55,13 @@ public class PresentService {
     @Transactional(readOnly = true)
     public Present getPresentById(Long id) {
         return presentRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Present not found with id: " + id));
+                .orElseThrow(() -> new RuntimeException("Подарок с идентификатором " + id + " не найден"));
     }
 
     @Transactional(readOnly = true)
     public Present getPresentWithPhotos(Long id) {
         return presentRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Present not found with id: " + id));
+                .orElseThrow(() -> new RuntimeException("Подарок с идентификатором " + id + " не найден"));
     }
 
     /**
@@ -127,7 +127,7 @@ public class PresentService {
         PhotoOfPresent photoToRemove = present.getPhotos().stream()
                 .filter(photo -> photo.getId().equals(photoId))
                 .findFirst()
-                .orElseThrow(() -> new RuntimeException("Photo not found with id: " + photoId));
+                .orElseThrow(() -> new RuntimeException("Фотография с идентификатором " + photoId + " не найдена"));
 
         present.removePhoto(photoToRemove);
         presentRepository.save(present);
@@ -137,10 +137,10 @@ public class PresentService {
     @Transactional(readOnly = true)
     public byte[] getPhotoData(Long presentId, Long photoId) {
         PhotoOfPresent photo = photoOfPresentRepository.findById(photoId)
-                .orElseThrow(() -> new RuntimeException("Photo not found"));
+                .orElseThrow(() -> new RuntimeException("Фотография не найдена"));
 
         if (!photo.getPresent().getId().equals(presentId)) {
-            throw new RuntimeException("Photo does not belong to this present");
+            throw new RuntimeException("Фотография не относится к этому подарку");
         }
 
         return photo.getPhoto();
@@ -150,7 +150,7 @@ public class PresentService {
     public byte[] getMainPhotoData(Long presentId) {
         List<PhotoOfPresent> photos = photoOfPresentRepository.findByPresentId(presentId);
         if (photos.isEmpty()) {
-            throw new RuntimeException("No photos found for present");
+            throw new RuntimeException("У подарка нет фотографий");
         }
         return photos.getFirst().getPhoto();
     }
@@ -167,7 +167,7 @@ public class PresentService {
     }
 
     public void setStock(Long presentId, Integer stock) {
-        Present present = presentRepository.findById(presentId).orElseThrow(()->new RuntimeException("Present not found with id: " + presentId));
+        Present present = presentRepository.findById(presentId).orElseThrow(()->new RuntimeException("Подарок с идентификатором " + presentId + " не найден"));
         present.setStock(stock);
         presentRepository.save(present);
     }
@@ -182,7 +182,7 @@ public class PresentService {
                     photo.setPresent(present);
                     photoOfPresentRepository.save(photo);
                 } catch (IOException e) {
-                    throw new RuntimeException("Failed to process photo: " + e.getMessage(), e);
+                    throw new RuntimeException("Не удалось обработать фотографию", e);
                 }
             }
         }
@@ -190,13 +190,13 @@ public class PresentService {
 
     private void validateCreateRequest(PresentUpdateRequest request) {
         if (request.getName() == null || request.getName().trim().isEmpty()) {
-            throw new RuntimeException("Name is required");
+            throw new RuntimeException("Укажите название подарка");
         }
         if (request.getPriceCoins() == null) {
-            throw new RuntimeException("Price coins is required");
+            throw new RuntimeException("Укажите цену подарка в коинах");
         }
         if (request.getStock() == null) {
-            throw new RuntimeException("Stock is required");
+            throw new RuntimeException("Укажите количество подарков в наличии");
         }
     }
 }

@@ -9,9 +9,9 @@ import lombok.NoArgsConstructor;
 public class PresentUpdateRequest {
     private String name;
 
-    @Min(value = 0, message = "Price cannot be negative")
+    @Min(value = 0, message = "Цена подарка не может быть отрицательной")
     private Long priceCoins;
 
-    @Min(value = 0, message = "Stock cannot be negative")
+    @Min(value = 0, message = "Количество подарков в наличии не может быть отрицательным")
     private Integer stock;
 }

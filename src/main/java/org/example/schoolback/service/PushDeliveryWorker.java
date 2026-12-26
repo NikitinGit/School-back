@@ -102,13 +102,13 @@ public class PushDeliveryWorker {
                 retry(delivery, null);
             }
         } else {
-            String error = result.details() == null ? "unknown" : result.details().error();
+            String error = result.details() == null ? null : result.details().error();
             if ("DeviceNotRegistered".equals(error)) {
                 devices.deleteById(delivery.getDeviceId());
             } else if ("MessageRateExceeded".equals(error)) {
                 retry(delivery, null);
             } else {
-                fail(delivery, error);
+                fail(delivery, error == null ? "причина неизвестна" : error);
             }
         }
     }
@@ -116,7 +116,7 @@ public class PushDeliveryWorker {
     private void retry(Delivery delivery, String ticketId) {
         int failures = delivery.getFailures() + 1;
         if (failures > MAX_RETRIES) {
-            fail(delivery, "retry limit reached");
+            fail(delivery, "исчерпаны попытки доставки");
             return;
         }
         long delayMinutes = Math.min(60, 1L << (failures - 1));
@@ -125,7 +125,7 @@ public class PushDeliveryWorker {
     }
 
     private void fail(Delivery delivery, String reason) {
-        log.warn("Push delivery {} for notification {} failed: {}", delivery.getId(), delivery.getNotificationId(), reason);
+        log.warn("Не удалось выполнить доставку {} для уведомления {} ({})", delivery.getId(), delivery.getNotificationId(), reason);
         deliveries.finish(delivery.getId());
     }
 }

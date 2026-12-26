@@ -23,7 +23,7 @@ public class DatabaseUserDetailsService implements UserDetailsService {
 	@Override
 	public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
 		User account = userRepository.findByLogin(username)
-			.orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
+			.orElseThrow(() -> new UsernameNotFoundException("Пользователь с логином «" + username + "» не найден"));
 
 		GrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + account.getRole());
 

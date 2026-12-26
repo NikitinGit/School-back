@@ -80,7 +80,7 @@ public class GroupService {
     public void deleteGroup(Long groupId) {
         Optional<Group> group = groupRepository.findById(groupId);
         if (group.isEmpty()) {
-            throw new IllegalArgumentException(String.format("Group with id: %d not found ", groupId));
+            throw new IllegalArgumentException(String.format("Группа с идентификатором %d не найдена", groupId));
         }
 
         groupRepository.delete(group.get());
@@ -90,10 +90,10 @@ public class GroupService {
         Optional<Group> group = groupRepository.findById(groupId);
         Optional<User> student = userService.getUserById(studentId);
         if (group.isEmpty()) {
-            throw new IllegalArgumentException(String.format("Group with id: %d not found ", groupId));
+            throw new IllegalArgumentException(String.format("Группа с идентификатором %d не найдена", groupId));
         }
         if (student.isEmpty()) {
-            throw new IllegalArgumentException(String.format("Student with id: %d not found ", studentId));
+            throw new IllegalArgumentException(String.format("Ученик с идентификатором %d не найден", studentId));
         }
 
         final Group existGroup = group.get();
@@ -102,7 +102,7 @@ public class GroupService {
             throw new IllegalArgumentException("В группу можно добавить только ученика");
         }
         if (existGroup.getParticipants().contains(existStudent)) {
-            throw new IllegalArgumentException(String.format("Student with id: %d already a member of group with id %s ", studentId, groupId));
+            throw new IllegalArgumentException(String.format("Ученик с идентификатором %d уже состоит в группе с идентификатором %s", studentId, groupId));
         }
 
         existGroup.getParticipants().add(existStudent);
@@ -114,10 +114,10 @@ public class GroupService {
         Optional<Group> group = groupRepository.findById(groupId);
         Optional<User> student = userService.getUserById(studentId);
         if (group.isEmpty()) {
-            throw new IllegalArgumentException(String.format("Group with id: %d not found ", groupId));
+            throw new IllegalArgumentException(String.format("Группа с идентификатором %d не найдена", groupId));
         }
         if (student.isEmpty()) {
-            throw new IllegalArgumentException(String.format("Student with id: %d not found ", studentId));
+            throw new IllegalArgumentException(String.format("Ученик с идентификатором %d не найден", studentId));
         }
 
         final Group existGroup = group.get();

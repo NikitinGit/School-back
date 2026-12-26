@@ -9,10 +9,9 @@ import org.example.schoolback.dto.response.PresentResponse;
 import org.example.schoolback.entity.PhotoOfPresent;
 import org.example.schoolback.entity.Present;
 import org.example.schoolback.service.PresentService;
+import org.example.schoolback.util.PageRequestFactory;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -84,9 +83,7 @@ public class PresentController {
             @Parameter(description = "Размер страницы") @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "id") String sortBy,
             @RequestParam(defaultValue = "asc") String sortDir) {
-        Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
-        Sort sort = Sort.by(direction, sortBy);
-        Pageable pageable = PageRequest.of(page, size, sort);
+        Pageable pageable = PageRequestFactory.create(page, size, sortBy, sortDir);
 
         Page<Present> presents = presentService.getAvailablePresentsForCurrentUser(pageable);
         return presents.map(this::convertToPresentResponse);
@@ -102,9 +99,7 @@ public class PresentController {
             @Parameter(description = "Размер страницы") @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "id") String sortBy,
             @RequestParam(defaultValue = "asc") String sortDir) {
-        Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
-        Sort sort = Sort.by(direction, sortBy);
-        Pageable pageable = PageRequest.of(page, size, sort);
+        Pageable pageable = PageRequestFactory.create(page, size, sortBy, sortDir);
 
         Page<Present> presents = presentService.searchPresents(query, pageable);
         return presents.map(this::convertToPresentResponse);

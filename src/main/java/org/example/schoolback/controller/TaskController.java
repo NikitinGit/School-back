@@ -11,11 +11,9 @@ import org.example.schoolback.dto.request.SubmitAnswerRequest;
 import org.example.schoolback.dto.request.TaskFilter;
 import org.example.schoolback.dto.request.TaskUpdateRequest;
 import org.example.schoolback.service.TaskService;
+import org.example.schoolback.util.PageRequestFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -45,7 +43,7 @@ public class TaskController {
             @RequestParam(defaultValue = "createdAt") String sortBy,
             @RequestParam(defaultValue = "desc") String sortDir
     ) {
-        return taskService.getTasks(pageable(page, size, sortBy, sortDir));
+        return taskService.getTasks(PageRequestFactory.create(page, size, sortBy, sortDir));
     }
 
     @GetMapping("/my")
@@ -63,7 +61,7 @@ public class TaskController {
             @RequestParam(defaultValue = "dateTo") String sortBy,
             @RequestParam(defaultValue = "asc") String sortDir
     ) {
-        return taskService.getMyTasks(filter, pageable(page, size, sortBy, sortDir));
+        return taskService.getMyTasks(filter, PageRequestFactory.create(page, size, sortBy, sortDir));
     }
 
     @GetMapping("/{id}")
@@ -132,7 +130,7 @@ public class TaskController {
             @RequestParam(defaultValue = "submittedAt") String sortBy,
             @RequestParam(defaultValue = "desc") String sortDir
     ) {
-        return taskService.getAnswers(id, pageable(page, size, sortBy, sortDir));
+        return taskService.getAnswers(id, PageRequestFactory.create(page, size, sortBy, sortDir));
     }
 
     @GetMapping("/{taskId}/answers/{studentId}")
@@ -161,11 +159,5 @@ public class TaskController {
                                                       @PathVariable Long studentId,
                                                       @RequestBody ReviewAnswerRequest reviewAnswerRequest) {
         return ResponseEntity.ok(taskService.reviewAnswer(taskId, studentId, reviewAnswerRequest));
-    }
-
-    private Pageable pageable(int page, int size, String sortBy, String sortDir) {
-        Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
-        Sort sort = Sort.by(direction, sortBy);
-        return PageRequest.of(page, size, sort);
     }
 }

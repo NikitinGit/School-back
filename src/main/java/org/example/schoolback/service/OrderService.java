@@ -28,7 +28,7 @@ public class OrderService {
     public Page<Order> getByCustomerId(Long customerId, Pageable pageable) {
         final Optional<User> customer = userService.getUserById(customerId);
         if (customer.isEmpty()) {
-            throw new IllegalArgumentException(String.format("Customer with id %s not found", customerId));
+            throw new IllegalArgumentException(String.format("Покупатель с идентификатором %s не найден", customerId));
         }
 
         return orderRepository.findAllByCustomer(customer.get(), pageable);
@@ -42,7 +42,7 @@ public class OrderService {
         final Present present = presentService.getPresentById(presentId);
         final User customer = userService.changeCoinsForOrder(customerId, -present.getPriceCoins());
         if (present.getStock() <= 0) {
-            throw new RuntimeException("It is impossible to place an order, as there are no presents left.");
+            throw new RuntimeException("Подарка нет в наличии");
         }
 
         final Order order = new Order();
@@ -59,9 +59,9 @@ public class OrderService {
     public Order setStatusForOrder(Long orderId, OrderStatus status) {
         int updated = orderRepository.updateStatus(orderId, status, status.allowedPreviousStatuses());
         Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new IllegalArgumentException(String.format("Order with id %s not found", orderId)));
+                .orElseThrow(() -> new IllegalArgumentException(String.format("Заказ с идентификатором %s не найден", orderId)));
         if (updated == 0) {
-            throw new IllegalArgumentException("Incorrect order status change procedure");
+            throw new IllegalArgumentException("Заказ нельзя перевести из текущего статуса в указанный");
         }
         if (status == OrderStatus.CANCELLED) {
             final Present present = order.getPresent();
@@ -83,31 +83,31 @@ public class OrderService {
         final Order existOrder = orderRepository.findById(orderId).get();
 
         if (!existOrder.getCustomer().getId().equals(updatedOrder.getCustomer().getId())) {
-            throw new IllegalArgumentException("Customer of order cannot be changed");
+            throw new IllegalArgumentException("Нельзя изменить покупателя в заказе");
         }
 
         if (!existOrder.getPresent().getId().equals(updatedOrder.getPresent().getId())) {
-            throw new IllegalArgumentException("Present of order cannot be changed");
+            throw new IllegalArgumentException("Нельзя заменить подарок в заказе");
         }
     }
 
     private void validateCommonFields(Order order) {
         if (order.getCustomer() == null) {
-            throw new IllegalArgumentException("Order must have a customer");
+            throw new IllegalArgumentException("Укажите покупателя заказа");
         } else if (!order.getCustomer().getRole().equals(Role.STUDENT)) {
-            throw new IllegalArgumentException("The customer can only be a student");
+            throw new IllegalArgumentException("Оформить заказ может только ученик");
         }
 
         if (order.getPresent() == null) {
-            throw new IllegalArgumentException("Order must have a present");
+            throw new IllegalArgumentException("Укажите подарок для заказа");
         }
 
         if (order.getOrderDate() == null) {
-            throw new IllegalArgumentException("Order must have an order date");
+            throw new IllegalArgumentException("Укажите дату заказа");
         }
 
         if (order.getStatus() == null) {
-            throw new IllegalArgumentException("Order must have a status");
+            throw new IllegalArgumentException("Укажите статус заказа");
         }
     }
 }

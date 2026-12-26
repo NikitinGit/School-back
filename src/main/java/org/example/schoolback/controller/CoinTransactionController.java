@@ -8,11 +8,10 @@ import org.example.schoolback.dto.request.CreateCoinTransactionRequest;
 import org.example.schoolback.entity.User;
 import org.example.schoolback.service.EnrollmentHistoryService;
 import org.example.schoolback.service.UserService;
+import org.example.schoolback.util.PageRequestFactory;
 import org.example.schoolback.util.assembler.impl.EnrollmentHistoryAssembler;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -56,13 +55,9 @@ public class CoinTransactionController {
             @RequestParam(defaultValue = "enrollmentDate") String sortBy,
             @RequestParam(defaultValue = "desc") String sortDir
     ) {
-        final Pageable pageable = PageRequest.of(
-                page,
-                size,
-                Sort.by("asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC, sortBy)
-        );
+        final Pageable pageable = PageRequestFactory.create(page, size, sortBy, sortDir);
         final User user = userService.getUserById(studentId)
-                .orElseThrow(() -> new IllegalArgumentException("User with id " + studentId + " not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Пользователь с идентификатором " + studentId + " не найден"));
 
         return enrollmentHistoryService.getEnrollmentHistoryByUser(user, pageable)
                 .map(enrollmentHistoryAssembler::toDto);
@@ -77,13 +72,9 @@ public class CoinTransactionController {
             @RequestParam(defaultValue = "enrollmentDate") String sortBy,
             @RequestParam(defaultValue = "desc") String sortDir
     ) {
-        final Pageable pageable = PageRequest.of(
-                page,
-                size,
-                Sort.by("asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC, sortBy)
-        );
+        final Pageable pageable = PageRequestFactory.create(page, size, sortBy, sortDir);
         final User currentTeacher = userService.getCurrentUser()
-                .orElseThrow(() -> new IllegalArgumentException("Current teacher not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Текущий преподаватель не найден"));
 
         return enrollmentHistoryService.getEnrollmentHistoryByTeacherSortedByDateDesc(currentTeacher, pageable)
                 .map(enrollmentHistoryAssembler::toDto);

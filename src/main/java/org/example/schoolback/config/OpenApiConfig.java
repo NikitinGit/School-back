@@ -23,7 +23,7 @@ public class OpenApiConfig {
         return new OpenAPI()
             .info(new Info()
                 .title("School Back API")
-                .description("API documentation for School Back")
+                .description("Документация API School Back")
                 .version("v1"))
             //вход по логину и паролю: даёт в Swagger кнопку «Authorize», без неё
             //нельзя проверять запросы от разных пользователей — браузер помнит только одного
@@ -48,9 +48,9 @@ public class OpenApiConfig {
         }
         try {
             Runtime.getRuntime().exec(command);
-            System.out.println("Swagger UI opened: " + swaggerUrl);
+            System.out.println("Swagger UI открыт по адресу " + swaggerUrl);
         } catch (IOException e) {
-            System.err.println("Failed to open browser: " + e.getMessage());
+            System.err.println("Не удалось открыть Swagger UI в браузере. " + e.getMessage());
         }
     }
 }

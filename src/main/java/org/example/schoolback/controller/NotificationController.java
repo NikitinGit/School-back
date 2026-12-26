@@ -36,8 +36,13 @@ public class NotificationController {
     private final WebPushClient webPushClient;
 
     public record DeviceRequest(
-            @NotBlank @Size(max = 255) @Pattern(regexp = "(?:Expo|Exponent)PushToken\\[[A-Za-z0-9_-]+\\]") String token,
-            @NotBlank @Pattern(regexp = "android|ios") String platform) {}
+            @NotBlank(message = "Укажите токен устройства")
+            @Size(max = 255, message = "Токен устройства должен содержать не более {max} символов")
+            @Pattern(regexp = "(?:Expo|Exponent)PushToken\\[[A-Za-z0-9_-]+\\]", message = "Неверный формат токена Expo")
+            String token,
+            @NotBlank(message = "Укажите платформу устройства")
+            @Pattern(regexp = "android|ios", message = "В поле platform укажите android или ios")
+            String platform) {}
 
     public record RegisteredDevice(long id) {}
     public record VapidPublicKey(String publicKey) {}

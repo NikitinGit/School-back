@@ -7,16 +7,16 @@ import jakarta.validation.constraints.Size;
 
 /** Запрос на начисление коинов ученику. */
 public record CreateCoinTransactionRequest(
-        @NotNull(message = "Student id is required")
-        @Positive(message = "Student id must be positive")
+        @NotNull(message = "Укажите идентификатор ученика")
+        @Positive(message = "Идентификатор ученика должен быть положительным")
         Long studentId,
 
-        @NotNull(message = "Amount is required")
-        @Positive(message = "Amount must be positive")
+        @NotNull(message = "Укажите количество коинов")
+        @Positive(message = "Количество коинов должно быть больше нуля")
         Long amount,
 
-        @NotBlank(message = "Description is required")
-        @Size(max = 500, message = "Description must not exceed 500 characters")
+        @NotBlank(message = "Укажите описание начисления")
+        @Size(max = 500, message = "Описание начисления должно содержать не более {max} символов")
         String description
 ) {
 }

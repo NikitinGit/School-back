@@ -9,12 +9,11 @@ import org.example.schoolback.dto.response.TeacherResponse;
 import org.example.schoolback.dto.response.UserResponse;
 import org.example.schoolback.entity.*;
 import org.example.schoolback.service.UserService;
+import org.example.schoolback.util.PageRequestFactory;
 import org.example.schoolback.util.assembler.impl.UserResourceAssembler;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -95,9 +94,7 @@ public class UserController {
             @RequestParam(defaultValue = "secondName") String sortBy,
             @RequestParam(defaultValue = "asc") String sortDir
     ) {
-        Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
-        Sort sort = Sort.by(direction, sortBy);
-        Pageable pageable = PageRequest.of(page, size, sort);
+        Pageable pageable = PageRequestFactory.create(page, size, sortBy, sortDir);
         Page<User> allStudents = userService.getByRole(Role.STUDENT, pageable);
         return allStudents.map(userResourceAssembler::toStudentResponse);
     }
@@ -111,9 +108,7 @@ public class UserController {
             @RequestParam(defaultValue = "secondName") String sortBy,
             @RequestParam(defaultValue = "asc") String sortDir
     ) {
-        Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
-        Sort sort = Sort.by(direction, sortBy);
-        Pageable pageable = PageRequest.of(page, size, sort);
+        Pageable pageable = PageRequestFactory.create(page, size, sortBy, sortDir);
         Page<User> teachers = userService.getByRole(Role.TEACHER, pageable);
         return teachers.map(userResourceAssembler::toTeacherResponse);
     }

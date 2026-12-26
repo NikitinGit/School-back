@@ -40,7 +40,7 @@ public class ExpoPushClient {
         Tickets tickets = client.post().uri("/send").contentType(MediaType.APPLICATION_JSON)
                 .body(List.of(message)).retrieve().body(Tickets.class);
         if (tickets == null || tickets.data() == null || tickets.data().size() != 1 || tickets.data().getFirst() == null) {
-            throw new RestClientException("Expo response is missing a push ticket");
+            throw new RestClientException("В ответе Expo нет квитанции о приёме уведомления");
         }
         return tickets.data().getFirst();
     }
@@ -49,7 +49,7 @@ public class ExpoPushClient {
         Receipts receipts = client.post().uri("/getReceipts").contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("ids", List.of(ticketId))).retrieve().body(Receipts.class);
         if (receipts == null || receipts.data() == null || !receipts.data().containsKey(ticketId)) {
-            throw new RestClientException("Expo receipt is not available");
+            throw new RestClientException("Отчёт Expo о доставке уведомления пока недоступен");
         }
         return receipts.data().get(ticketId);
     }

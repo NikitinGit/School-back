@@ -13,6 +13,7 @@ import org.example.schoolback.dto.TaskDTO;
 import org.example.schoolback.dto.request.TaskFilter;
 import org.example.schoolback.service.GroupService;
 import org.example.schoolback.service.TaskService;
+import org.example.schoolback.util.PageRequestFactory;
 import org.example.schoolback.util.assembler.impl.GroupAssembler;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -134,8 +135,7 @@ public class GroupController {
             @RequestParam(defaultValue = "dateTo") String sortBy,
             @RequestParam(defaultValue = "asc") String sortDir
     ) {
-        Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
-        Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
+        Pageable pageable = PageRequestFactory.create(page, size, sortBy, sortDir);
 
         return taskService.getGroupTasks(groupId, filter, pageable);
     }

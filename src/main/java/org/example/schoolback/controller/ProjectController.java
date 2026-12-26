@@ -9,11 +9,9 @@ import org.example.schoolback.dto.request.CreateProjectRequest;
 import org.example.schoolback.dto.request.ProjectScope;
 import org.example.schoolback.dto.request.ProjectUpdateRequest;
 import org.example.schoolback.service.ProjectService;
+import org.example.schoolback.util.PageRequestFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -46,7 +44,7 @@ public class ProjectController {
             @RequestParam(defaultValue = "createdAt") String sortBy,
             @RequestParam(defaultValue = "desc") String sortDir
     ) {
-        return projectService.getProjects(scope, groupId, pageable(page, size, sortBy, sortDir));
+        return projectService.getProjects(scope, groupId, PageRequestFactory.create(page, size, sortBy, sortDir));
     }
 
     @GetMapping("/{id}")
@@ -111,7 +109,7 @@ public class ProjectController {
             @Parameter(description = "Номер страницы") @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "Размер страницы") @RequestParam(defaultValue = "20") int size
     ) {
-        return projectService.getComments(id, PageRequest.of(page, size));
+        return projectService.getComments(id, PageRequestFactory.create(page, size));
     }
 
     @PostMapping("/{id}/comments")
@@ -130,11 +128,5 @@ public class ProjectController {
     public ResponseEntity<Void> deleteComment(@PathVariable Long projectId, @PathVariable Long commentId) {
         projectService.deleteComment(projectId, commentId);
         return ResponseEntity.ok().build();
-    }
-
-    private Pageable pageable(int page, int size, String sortBy, String sortDir) {
-        Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
-        Sort sort = Sort.by(direction, sortBy);
-        return PageRequest.of(page, size, sort);
     }
 }

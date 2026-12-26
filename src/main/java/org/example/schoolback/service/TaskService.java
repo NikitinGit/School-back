@@ -186,30 +186,30 @@ public class TaskService {
     public TaskAnswerDTO submitAnswer(Long taskId, SubmitAnswerRequest request) {
         final User student = currentUser();
         if (!student.getRole().equals(Role.STUDENT)) {
-            throw new AccessDeniedException("Only a student can submit an answer");
+            throw new AccessDeniedException("Отправить ответ может только ученик");
         }
         final Task task = requireTask(taskId);
         if (request == null || StringUtils.isBlank(request.answerText())) {
-            throw new IllegalArgumentException("Answer cannot be empty");
+            throw new IllegalArgumentException("Ответ не может быть пустым");
         }
 
         requireVisibleToStudent(taskId, student);
 
         if (task.getDateFrom() != null && task.getDateFrom().isAfter(LocalDate.now())) {
-            throw new IllegalArgumentException("Task is not open for answers yet");
+            throw new IllegalArgumentException("Приём ответов на задачу ещё не начался");
         }
         if (task.isOverdue()) {
-            throw new IllegalArgumentException("Task is overdue, the answer cannot be submitted");
+            throw new IllegalArgumentException("Срок сдачи задачи истёк");
         }
 
         final TaskAnswer lastAnswer = taskAnswerRepository
                 .findFirstByTaskIdAndStudentIdOrderByAttemptDesc(taskId, student.getId())
                 .orElse(null);
         if (lastAnswer != null && lastAnswer.getStatus().equals(AnswerStatus.ACCEPTED)) {
-            throw new IllegalArgumentException("Answer is already accepted");
+            throw new IllegalArgumentException("Ответ уже принят");
         }
         if (lastAnswer != null && lastAnswer.getStatus().equals(AnswerStatus.SUBMITTED)) {
-            throw new IllegalArgumentException("Answer is already submitted and waiting for review");
+            throw new IllegalArgumentException("Ответ уже отправлен и ожидает проверки");
         }
 
         final TaskAnswer answer = new TaskAnswer();
@@ -259,19 +259,19 @@ public class TaskService {
 
         if (request == null || request.status() == null
                 || (!request.status().equals(AnswerStatus.ACCEPTED) && !request.status().equals(AnswerStatus.REVISION))) {
-            throw new IllegalArgumentException("Review status must be ACCEPTED or REVISION");
+            throw new IllegalArgumentException("Укажите статус ACCEPTED (принять ответ) или REVISION (вернуть на доработку)");
         }
 
         final TaskAnswer answer = taskAnswerRepository
                 .findFirstByTaskIdAndStudentIdOrderByAttemptDesc(taskId, studentId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        String.format("Student with id %d has not submitted an answer to task with id %d", studentId, taskId)));
+                        String.format("Ученик с идентификатором %d ещё не отправил ответ на задачу с идентификатором %d", studentId, taskId)));
 
         if (answer.getStatus().equals(AnswerStatus.ACCEPTED)) {
-            throw new IllegalArgumentException("Answer is already accepted");
+            throw new IllegalArgumentException("Ответ уже принят");
         }
         if (answer.getStatus().equals(AnswerStatus.REVISION)) {
-            throw new IllegalArgumentException("Answer is already sent for revision, a new attempt is expected");
+            throw new IllegalArgumentException("Ответ уже возвращён на доработку. Дождитесь новой попытки ученика");
         }
 
         //сколько учеников уже получили «принято», считаем до того, как примем этот ответ,
@@ -347,7 +347,7 @@ public class TaskService {
             if (!author.getRole().equals(Role.ADMIN)
                     && (group.getTeacher() == null || !group.getTeacher().getId().equals(author.getId()))) {
                 throw new AccessDeniedException(
-                        String.format("Group with id %d belongs to another teacher", groupId));
+                        String.format("Группа с идентификатором %d закреплена за другим преподавателем", groupId));
             }
             groups.add(group);
         }
@@ -418,13 +418,13 @@ public class TaskService {
             return;
         }
         throw new AccessDeniedException(
-                String.format("Task with id %d belongs to another teacher", task.getId()));
+                String.format("Задачу с идентификатором %d выдал другой преподаватель", task.getId()));
     }
 
     private void requireVisibleToStudent(Long taskId, User student) {
         if (!taskRepository.isVisibleToStudent(taskId, student.getId())) {
             throw new AccessDeniedException(
-                    String.format("Task with id %d is not available to current user", taskId));
+                    String.format("Задача с идентификатором %d недоступна текущему пользователю", taskId));
         }
     }
 
@@ -444,13 +444,13 @@ public class TaskService {
                 .anyMatch(studentGroup -> studentGroup.getId().equals(group.getId()));
         if (!participant) {
             throw new AccessDeniedException(
-                    String.format("Group with id %d is not available to current user", group.getId()));
+                    String.format("Группа с идентификатором %d недоступна текущему пользователю", group.getId()));
         }
     }
 
     private void requireTeacherOrAdmin(User user) {
         if (!user.getRole().equals(Role.TEACHER) && !user.getRole().equals(Role.ADMIN)) {
-            throw new AccessDeniedException("Only a teacher or an administrator can manage tasks");
+            throw new AccessDeniedException("Управлять задачами могут только преподаватели и администраторы");
         }
     }
 
@@ -471,11 +471,11 @@ public class TaskService {
     private Group requireGroup(Long groupId) {
         return groupRepository.findById(groupId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        String.format("Group with id: %d not found ", groupId)));
+                        String.format("Группа с идентификатором %d не найдена", groupId)));
     }
 
     private User currentUser() {
         return userService.getCurrentUser()
-                .orElseThrow(() -> new IllegalArgumentException("Current user not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Текущий пользователь не найден"));
     }
 }
