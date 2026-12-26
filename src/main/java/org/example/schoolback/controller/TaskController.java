@@ -2,6 +2,9 @@ package org.example.schoolback.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.PositiveOrZero;
 import org.example.schoolback.dto.StudentTaskDTO;
 import org.example.schoolback.dto.TaskAnswerDTO;
 import org.example.schoolback.dto.TaskDTO;
@@ -14,16 +17,21 @@ import org.example.schoolback.service.TaskService;
 import org.example.schoolback.util.PageRequestFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/tasks")
 public class TaskController {
+    private static final int TASKS_PER_PAGE = 5;
+
     @Autowired
     private TaskService taskService;
 
@@ -31,19 +39,15 @@ public class TaskController {
     @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
     @Operation(summary = "Получить выданные задачи",
             description = """
-                    Получить задачи, которые доступны пользователю.
-                    
-                    **Влияние роли:**
-                    - ADMIN: получает все задачи;
-                    - TEACHER: получает задачи, которые выдал сам;
+                    Администратор видит все задачи, преподаватель видит только выданные им задачи.
+                    На странице до 5 задач по убыванию id. Допустим только параметр page.
                     """)
     public Page<TaskDTO> getTasks(
-            @Parameter(description = "Номер страницы") @RequestParam(defaultValue = "0") int page,
-            @Parameter(description = "Размер страницы") @RequestParam(defaultValue = "5") int size,
-            @RequestParam(defaultValue = "createdAt") String sortBy,
-            @RequestParam(defaultValue = "desc") String sortDir
+            @Parameter(description = "Номер страницы, начиная с 0") @RequestParam(defaultValue = "0") @PositiveOrZero int page,
+            // Spring MVC по умолчанию пропускает неизвестные параметры запроса.
+            @Parameter(hidden = true) @RequestParam Map<@Pattern(regexp = "page") String, @NotBlank String> queryParameters
     ) {
-        return taskService.getTasks(PageRequestFactory.create(page, size, sortBy, sortDir));
+        return taskService.getTasks(PageRequest.of(page, TASKS_PER_PAGE, Sort.Direction.DESC, "id"));
     }
 
     @GetMapping("/my")
