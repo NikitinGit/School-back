@@ -69,6 +69,14 @@ public class UserService {
         return user;
     }
 
+    private User getStudentForUpdate(Long studentId) {
+        User student = userRepository.findForUpdateByIdAndRole(studentId, Role.STUDENT)
+                .orElseThrow(() -> new ResourceNotFoundException("Ученик с идентификатором " + studentId + " не найден"));
+        // Если ученик уже загружен в этой транзакции, перечитываем баланс под блокировкой.
+        entityManager.refresh(student);
+        return student;
+    }
+
     public User createUser(UserDTO userDTO, Converter<UserDTO, User> converter) {
         final User newUser = Optional.ofNullable(converter.convert(userDTO))
                 .orElseThrow(() -> new IllegalArgumentException(
@@ -113,7 +121,7 @@ public class UserService {
             throw new IllegalArgumentException("Награда не может быть отрицательной");
         }
 
-        final User student = getUserForUpdate(studentId);
+        final User student = getStudentForUpdate(studentId);
         final int remainingCoins = student.getCoinExpRemainder() + (int) (coins % COINS_PER_EXP);
         final long convertedExp = coins / COINS_PER_EXP + remainingCoins / COINS_PER_EXP;
         final long earnedExp;
