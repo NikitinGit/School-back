@@ -10,9 +10,11 @@ import org.example.schoolback.entity.User;
 import org.example.schoolback.exception.ResourceNotFoundException;
 import org.example.schoolback.repository.RankRepository;
 import org.example.schoolback.repository.UserRepository;
+import org.example.schoolback.repository.UserRepository.StudentProgress;
 import org.example.schoolback.util.Updater;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.convert.converter.Converter;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
@@ -20,6 +22,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.SQLException;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -27,6 +30,8 @@ import java.util.Optional;
 @Transactional
 public class UserService {
     private static final int COINS_PER_EXP = 10;
+    private static final String NUMERIC_VALUE_OUT_OF_RANGE_SQLSTATE = "22003";
+    private static final String REWARD_OVERFLOW_MESSAGE = "После начисления награды баланс превысит допустимый максимум";
 
     @Autowired
     private UserRepository userRepository;
@@ -67,14 +72,6 @@ public class UserService {
         // Профиль мог быть загружен до блокировки, например при получении текущего пользователя.
         entityManager.refresh(user, LockModeType.PESSIMISTIC_WRITE);
         return user;
-    }
-
-    private User getStudentForUpdate(Long studentId) {
-        User student = userRepository.findForUpdateByIdAndRole(studentId, Role.STUDENT)
-                .orElseThrow(() -> new ResourceNotFoundException("Ученик с идентификатором " + studentId + " не найден"));
-        // Если ученик уже загружен в этой транзакции, перечитываем баланс под блокировкой.
-        entityManager.refresh(student);
-        return student;
     }
 
     public User createUser(UserDTO userDTO, Converter<UserDTO, User> converter) {
@@ -121,23 +118,40 @@ public class UserService {
             throw new IllegalArgumentException("Награда не может быть отрицательной");
         }
 
-        final User student = getStudentForUpdate(studentId);
-        final int remainingCoins = student.getCoinExpRemainder() + (int) (coins % COINS_PER_EXP);
+        creditStudentCoins(studentId, coins);
+        final StudentProgress progress = userRepository.getStudentProgress(studentId);
+        final int remainingCoins = progress.getCoinExpRemainder() + (int) (coins % COINS_PER_EXP);
         final long convertedExp = coins / COINS_PER_EXP + remainingCoins / COINS_PER_EXP;
         final long earnedExp;
+        final long experience;
         try {
             earnedExp = Math.addExact(bonusExp, convertedExp);
-            student.setCoins(Math.addExact(student.getCoins(), coins));
-            student.setExperience(Math.addExact(student.getExperience(), earnedExp));
+            experience = Math.addExact(progress.getExperience(), earnedExp);
         } catch (ArithmeticException ex) {
-            throw new IllegalArgumentException("После начисления награды баланс превысит допустимый максимум", ex);
+            throw new IllegalArgumentException(REWARD_OVERFLOW_MESSAGE, ex);
         }
-        student.setCoinExpRemainder(remainingCoins % COINS_PER_EXP);
+        int rankLevel = progress.getRankLevel();
         if (earnedExp > 0) {
-            int level = rankRepository.levelForExperience(student.getExperience());
-            student.setRankLevel(Math.max(student.getRankLevel(), level));
+            rankLevel = Math.max(rankLevel, rankRepository.levelForExperience(experience));
         }
+        userRepository.updateStudentProgress(studentId, experience, remainingCoins % COINS_PER_EXP, rankLevel);
+        final User student = userRepository.getReferenceById(studentId);
         enrollmentHistoryService.saveEnrollmentHistory(author, student, coins, earnedExp, description);
+    }
+
+    private void creditStudentCoins(Long studentId, long coins) {
+        try {
+            int updated = userRepository.creditCoinsByIdAndRole(studentId, Role.STUDENT, coins);
+            if (updated == 0) {
+                throw new ResourceNotFoundException("Ученик с идентификатором " + studentId + " не найден");
+            }
+        } catch (DataIntegrityViolationException ex) {
+            if (ex.getMostSpecificCause() instanceof SQLException cause
+                    && NUMERIC_VALUE_OUT_OF_RANGE_SQLSTATE.equals(cause.getSQLState())) {
+                throw new IllegalArgumentException(REWARD_OVERFLOW_MESSAGE, ex);
+            }
+            throw ex;
+        }
     }
 
     User changeCoinsForOrder(Long customerId, long delta) {
