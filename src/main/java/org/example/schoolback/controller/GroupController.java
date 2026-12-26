@@ -103,10 +103,10 @@ public class GroupController {
         return availableGroups.map(x -> groupAssembler.toModel(x));
     }
 
-    @PostMapping("{groupId}/students/{studentId}")
+    @PostMapping("/{groupId}/students/{studentId}")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Добавить ученика в группу")
-    public ResponseEntity<GroupDTO> addStudentToGroup(@PathVariable Long groupId, @RequestParam Long studentId) {
+    public ResponseEntity<GroupDTO> addStudentToGroup(@PathVariable Long groupId, @PathVariable Long studentId) {
         final Group group = groupService.addStudentToGroup(groupId, studentId);
         final GroupDTO resource = groupAssembler.toModel(group);
         return ResponseEntity.ok(resource);
@@ -139,10 +139,10 @@ public class GroupController {
         return taskService.getGroupTasks(groupId, filter, pageable);
     }
 
-    @DeleteMapping("{groupId}/students/{studentId}")
+    @DeleteMapping("/{groupId}/students/{studentId}")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Удалить ученика из группы")
-    public ResponseEntity<GroupDTO> removeStudentFromGroup(@PathVariable Long groupId, @RequestParam Long studentId) {
+    public ResponseEntity<GroupDTO> removeStudentFromGroup(@PathVariable Long groupId, @PathVariable Long studentId) {
         final Group group = groupService.removeStudentFromGroup(groupId, studentId);
         final GroupDTO resource = groupAssembler.toModel(group);
         return ResponseEntity.ok(resource);
