@@ -59,6 +59,12 @@ public class RestExceptionHandler {
         );
     }
 
+    @ExceptionHandler(RequestValidationException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse handleRequestValidation(RequestValidationException ex) {
+        return new ErrorResponse("VALIDATION_ERROR", ex.getMessage(), LocalDateTime.now());
+    }
+
     /** Некорректные параметры пути и query-параметры, например id <= 0. */
     @ExceptionHandler(HandlerMethodValidationException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)

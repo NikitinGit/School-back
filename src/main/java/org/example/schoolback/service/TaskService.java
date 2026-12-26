@@ -15,6 +15,7 @@ import org.example.schoolback.entity.Role;
 import org.example.schoolback.entity.Task;
 import org.example.schoolback.entity.TaskAnswer;
 import org.example.schoolback.entity.User;
+import org.example.schoolback.exception.RequestValidationException;
 import org.example.schoolback.exception.ResourceNotFoundException;
 import org.example.schoolback.repository.GroupRepository;
 import org.example.schoolback.repository.TaskAnswerRepository;
@@ -49,6 +50,7 @@ import java.util.stream.Collectors;
 @Service
 @Transactional
 public class TaskService {
+    private static final int MAX_TITLE_AND_REWARD_NOTE_LENGTH = 255;
 
     @Autowired
     private TaskRepository taskRepository;
@@ -152,7 +154,7 @@ public class TaskService {
         final User author = currentUser();
         final Task task = requireTaskForUpdate(taskId);
         requireTaskManager(task, author);
-        validateUpdate(request);
+        validateUpdate(task, request);
 
         //группы ищем только если их просят поменять: пустое поле означает «оставить как есть»
         final Set<Group> groups = request.groupIds() == null
@@ -331,9 +333,17 @@ public class TaskService {
      * Преподаватель может выдать задачу только своим группам, администратор — любым.
      */
     private Set<Group> findGroups(List<Long> groupIds, User author) {
+        if (groupIds == null || groupIds.isEmpty()) {
+            throw new RequestValidationException("Выберите хотя бы одну группу для задачи");
+        }
         final Set<Group> groups = new HashSet<>();
         for (Long groupId : groupIds) {
-            final Group group = requireGroup(groupId);
+            if (groupId == null || groupId <= 0) {
+                throw new RequestValidationException("Идентификатор группы должен быть положительным");
+            }
+            final Group group = groupRepository.findById(groupId)
+                    .orElseThrow(() -> new RequestValidationException(
+                            "Группа с идентификатором " + groupId + " не найдена"));
             if (!author.getRole().equals(Role.ADMIN)
                     && (group.getTeacher() == null || !group.getTeacher().getId().equals(author.getId()))) {
                 throw new AccessDeniedException(
@@ -345,48 +355,57 @@ public class TaskService {
     }
 
     private void validateCreate(CreateTaskRequest request) {
-        if (StringUtils.isBlank(request.title())) {
-            throw new IllegalArgumentException("Task title cannot be empty");
-        }
-        if (request.groupIds() == null || request.groupIds().isEmpty()) {
-            throw new IllegalArgumentException("Task must be given to at least one group");
-        }
-        if (request.dateFrom() == null || request.dateTo() == null) {
-            throw new IllegalArgumentException("Task must have a start date and a deadline");
-        }
+        validateTitle(request.title());
         validatePeriod(request.dateFrom(), request.dateTo());
-        validateReward(request.rewardCoins(), request.rewardExp(), request.rewardExpSlots());
+        validateReward(request.rewardCoins(), request.rewardExp(), request.rewardExpSlots(), request.rewardNote());
     }
 
-    private void validateUpdate(TaskUpdateRequest request) {
-        if (request.title() != null && StringUtils.isBlank(request.title())) {
-            throw new IllegalArgumentException("Task title cannot be empty");
+    private void validateUpdate(Task task, TaskUpdateRequest request) {
+        if (request.title() != null) {
+            validateTitle(request.title());
         }
-        if (request.groupIds() != null && request.groupIds().isEmpty()) {
-            throw new IllegalArgumentException("Task must be given to at least one group");
+        if (request.dateFrom() != null || request.dateTo() != null) {
+            LocalDate dateFrom = request.dateFrom() != null ? request.dateFrom() : task.getDateFrom();
+            LocalDate dateTo = request.dateTo() != null ? request.dateTo() : task.getDateTo();
+            validatePeriod(dateFrom, dateTo);
         }
-        //срок проверяем только когда обе даты пришли в запросе: иначе сравнивать не с чем
-        if (request.dateFrom() != null && request.dateTo() != null) {
-            validatePeriod(request.dateFrom(), request.dateTo());
+        validateReward(request.rewardCoins(), request.rewardExp(), request.rewardExpSlots(), request.rewardNote());
+    }
+
+    private void validateTitle(String title) {
+        if (title == null || title.codePoints().allMatch(codePoint ->
+                Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint))) {
+            throw new RequestValidationException("Название задачи не может быть пустым");
         }
-        validateReward(request.rewardCoins(), request.rewardExp(), request.rewardExpSlots());
+        validateTextLength(title, "Название задачи");
     }
 
     private void validatePeriod(LocalDate dateFrom, LocalDate dateTo) {
+        if (dateFrom == null || dateTo == null) {
+            throw new RequestValidationException("Укажите даты начала и окончания задачи");
+        }
         if (dateTo.isBefore(dateFrom)) {
-            throw new IllegalArgumentException("Task deadline cannot be earlier than its start date");
+            throw new RequestValidationException("Дата окончания задачи не может быть раньше даты начала");
         }
     }
 
-    private void validateReward(Long rewardCoins, Long rewardExp, Integer rewardExpSlots) {
+    private void validateReward(Long rewardCoins, Long rewardExp, Integer rewardExpSlots, String rewardNote) {
         if (rewardCoins != null && rewardCoins < 0) {
-            throw new IllegalArgumentException("Reward in coins cannot be negative");
+            throw new RequestValidationException("Награда в коинах не может быть отрицательной");
         }
         if (rewardExp != null && rewardExp < 0) {
-            throw new IllegalArgumentException("Reward in experience cannot be negative");
+            throw new RequestValidationException("Награда в EXP не может быть отрицательной");
         }
         if (rewardExpSlots != null && rewardExpSlots <= 0) {
-            throw new IllegalArgumentException("Number of students getting experience must be positive");
+            throw new RequestValidationException("Число учеников, получающих бонусный EXP, должно быть больше нуля");
+        }
+        validateTextLength(rewardNote, "Примечание к награде");
+    }
+
+    private void validateTextLength(String text, String fieldName) {
+        if (text != null && text.codePointCount(0, text.length()) > MAX_TITLE_AND_REWARD_NOTE_LENGTH) {
+            throw new RequestValidationException("Поле «%s» должно содержать не более %d символов"
+                    .formatted(fieldName, MAX_TITLE_AND_REWARD_NOTE_LENGTH));
         }
     }
 
