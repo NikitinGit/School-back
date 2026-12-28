@@ -93,7 +93,7 @@ public class GroupService {
             throw new IllegalArgumentException(String.format("Группа с идентификатором %d не найдена", groupId));
         }
         if (student.isEmpty()) {
-            throw new IllegalArgumentException(String.format("Ученик с идентификатором %d не найден", studentId));
+            throw new ResourceNotFoundException(String.format("Ученик с идентификатором %d не найден", studentId));
         }
 
         final Group existGroup = group.get();
@@ -106,6 +106,7 @@ public class GroupService {
         }
 
         existGroup.getParticipants().add(existStudent);
+
         return groupRepository.save(existGroup);
     }
 
@@ -117,12 +118,13 @@ public class GroupService {
             throw new IllegalArgumentException(String.format("Группа с идентификатором %d не найдена", groupId));
         }
         if (student.isEmpty()) {
-            throw new IllegalArgumentException(String.format("Ученик с идентификатором %d не найден", studentId));
+            throw new ResourceNotFoundException(String.format("Ученик с идентификатором %d не найден", studentId));
         }
 
         final Group existGroup = group.get();
         final User existStudent = student.get();
         existGroup.getParticipants().remove(existStudent);
+
         return groupRepository.save(existGroup);
     }
 
