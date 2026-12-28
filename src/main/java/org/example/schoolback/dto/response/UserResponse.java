@@ -1,5 +1,6 @@
 package org.example.schoolback.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -29,6 +30,8 @@ public class UserResponse {
     private String email;
     @JsonProperty("date_of_birth")
     private LocalDate birthDate;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @Schema(description = "Баланс коинов. Поле возвращается только для роли STUDENT.")
     @JsonProperty("coins")
     private Long coins;
     @JsonProperty("exp")

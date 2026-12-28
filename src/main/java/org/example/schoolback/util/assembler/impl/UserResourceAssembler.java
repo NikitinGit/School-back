@@ -5,6 +5,7 @@ import org.example.schoolback.dto.UserDTO;
 import org.example.schoolback.dto.response.StudentResponse;
 import org.example.schoolback.dto.response.TeacherResponse;
 import org.example.schoolback.dto.response.UserResponse;
+import org.example.schoolback.entity.Role;
 import org.example.schoolback.entity.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -28,7 +29,9 @@ public class UserResourceAssembler {
         resource.setName(PersonName.from(user));
         resource.setEmail(user.getEmail());
         resource.setBirthDate(user.getBirthDate());
-        resource.setCoins(user.getCoins());
+        if (user.getRole() == Role.STUDENT) {
+            resource.setCoins(user.getCoins());
+        }
         resource.setExperience(user.getExperience());
         resource.setRankLevel(user.getRankLevel());
         return resource;
